@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学程 StudyPath · 需求规格说明书 V1.1</title>
+<style>
+:root{
+  --bg:#f4f6fb; --surface:#ffffff; --ink:#0f172a; --muted:#5b6b82; --line:#e3e8f0;
+  --brand:#1d4ed8; --brand-600:#2563eb; --brand-100:#dbeafe; --teal:#0d9488;
+  --amber:#b45309; --rose:#be123c; --violet:#6d28d9;
+  --shadow:0 6px 24px rgba(15,23,42,.06);
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--ink);line-height:1.7;font-size:14.5px;
+  font-family:"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--brand)}
+code{font-family:Consolas,"Courier New",monospace;font-size:12.5px;background:#eef2f7;padding:1px 5px;border-radius:5px;color:#0f172a}
+
+/* ---------- sidebar ---------- */
+.side{
+  position:fixed;left:0;top:0;bottom:0;width:266px;z-index:30;overflow-y:auto;
+  background:linear-gradient(180deg,#0a1a34 0%,#0f2347 55%,#0c2b52 100%);
+  color:#cbd5e1;padding:24px 16px 30px;
+}
+.side .brand{display:flex;gap:12px;align-items:center;padding:4px 8px 18px;border-bottom:1px solid rgba(255,255,255,.09);margin-bottom:16px}
+.side .mark{
+  width:42px;height:42px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;font-weight:800;font-size:15px;letter-spacing:.5px;
+  box-shadow:0 6px 16px rgba(37,99,235,.45);
+}
+.side .brand b{display:block;color:#fff;font-size:15.5px;line-height:1.3}
+.side .brand small{display:block;color:#8fa6c9;font-size:11.5px;margin-top:2px}
+.side nav{display:flex;flex-direction:column;gap:3px}
+.side nav a{
+  display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;text-decoration:none;
+  color:#b9c8de;font-size:13.5px;transition:background .15s,color .15s;
+}
+.side nav a .n{font-size:11px;font-weight:700;color:#7dd3fc;min-width:16px}
+.side nav a:hover{background:rgba(255,255,255,.07);color:#fff}
+.side nav a.active{background:linear-gradient(90deg,rgba(37,99,235,.95),rgba(14,165,233,.7));color:#fff;box-shadow:0 6px 14px rgba(14,116,233,.35)}
+.side nav a.active .n{color:#e0f2fe}
+.side .foot{margin-top:22px;padding:12px;border-radius:10px;background:rgba(255,255,255,.05);font-size:11.5px;color:#8fa6c9;line-height:1.6}
+
+/* ---------- layout ---------- */
+.main{margin-left:266px;padding:26px 34px 90px}
+.wrap{max-width:1140px;margin:0 auto}
+
+/* ---------- hero ---------- */
+.hero{
+  position:relative;overflow:hidden;border-radius:20px;padding:34px 38px 30px;color:#e6efff;
+  background:radial-gradient(1000px 400px at 85% -10%,rgba(56,189,248,.35),transparent 60%),
+             linear-gradient(135deg,#0b1b36 0%,#14356b 55%,#0d4e93 100%);
+  box-shadow:0 18px 44px rgba(11,27,54,.28);
+}
+.hero::after{
+  content:"";position:absolute;right:-70px;bottom:-90px;width:300px;height:300px;border-radius:50%;
+  border:36px solid rgba(255,255,255,.05);
+}
+.hero .eyebrow{font-size:12px;letter-spacing:2.5px;color:#93c5fd;font-weight:700;text-transform:uppercase}
+.hero h1{margin:8px 0 6px;font-size:34px;letter-spacing:.5px;color:#fff}
+.hero h1 small{font-size:16px;font-weight:500;color:#a9c7f5;margin-left:10px;letter-spacing:0}
+.hero p.desc{margin:8px 0 18px;max-width:720px;color:#c7d9f5;font-size:14.5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-size:12.5px;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);color:#dbeafe;
+}
+.chip b{color:#fff;font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;position:relative;z-index:1}
+.kpi{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.13);border-radius:12px;padding:11px 12px}
+.kpi b{display:block;font-size:20px;color:#fff;line-height:1.2}
+.kpi span{font-size:11.5px;color:#a9c7f5}
+
+/* ---------- headings ---------- */
+.sec{margin-top:40px;scroll-margin-top:20px}
+.sec>h2{
+  display:flex;align-items:center;gap:12px;font-size:22px;margin:0 0 6px;letter-spacing:.5px;color:#0f172a;
+}
+.sec>h2 .num{
+  flex:none;width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#2563eb,#38bdf8);color:#fff;font-size:15px;font-weight:800;
+  box-shadow:0 6px 14px rgba(37,99,235,.28);
+}
+.sec>.lead{margin:0 0 6px;color:var(--muted);font-size:13.5px}
+h3{font-size:17px;margin:28px 0 10px;padding-left:12px;border-left:4px solid var(--brand-600);line-height:1.35}
+h4{font-size:15px;margin:16px 0 8px;color:#1e293b}
+p{margin:8px 0}
+ul,ol{margin:8px 0 12px;padding-left:22px}
+li{margin:4px 0}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+
+/* ---------- cards ---------- */
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g5{grid-template-columns:repeat(5,1fr)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.card h4{margin:0 0 6px;font-size:14.5px;display:flex;align-items:center;gap:8px}
+.card p{margin:0;font-size:13px;color:#475569}
+.card .tagline{font-size:12px;color:var(--muted);margin-top:6px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.mod{border-top:4px solid var(--c,#2563eb)}
+.mod h4{font-size:15px}
+.mod .sub{font-size:12px;color:var(--muted);margin:2px 0 8px}
+.mod ul{margin:0;padding-left:18px;font-size:12.5px;color:#334155}
+.mod li{margin:3px 0}
+
+/* ---------- tables ---------- */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:var(--shadow);margin:12px 0 18px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}
+table.mini{min-width:480px}
+th{background:#f1f5f9;text-align:left;padding:10px 12px;font-weight:600;color:#334155;border-bottom:1px solid var(--line);white-space:nowrap;font-size:12.5px}
+td{padding:9px 12px;border-bottom:1px solid #eef2f7;vertical-align:top}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:nth-child(even){background:#fafcff}
+tbody tr:hover{background:#f0f7ff}
+td.c,th.c{text-align:center}
+.nowrap{white-space:nowrap}
+
+/* ---------- pills ---------- */
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:11.5px;font-weight:600;line-height:1.75;white-space:nowrap}
+.p0{background:#ffe4e6;color:#9f1239}
+.p1{background:#fef3c7;color:#92400e}
+.p2{background:#e2e8f0;color:#475569}
+.ph1{background:#dbeafe;color:#1e40af}
+.ph2{background:#ccfbf1;color:#115e59}
+.ph3{background:#ede9fe;color:#5b21b6}
+.ok{background:#dcfce7;color:#166534}
+.warnp{background:#ffedd5;color:#9a3412}
+
+/* ---------- callout ---------- */
+.callout{border-radius:12px;padding:13px 18px;margin:14px 0;border:1px solid #bfdbfe;background:#eff6ff;font-size:13.5px}
+.callout b.t{display:block;margin-bottom:2px;color:#1e40af}
+.callout.warn{border-color:#fed7aa;background:#fff7ed}
+.callout.warn b.t{color:#9a3412}
+.callout.ok{border-color:#bbf7d0;background:#f0fdf4}
+.callout.ok b.t{color:#166534}
+.callout.violet{border-color:#ddd6fe;background:#f5f3ff}
+.callout.violet b.t{color:#5b21b6}
+
+/* ---------- code ---------- */
+.code{
+  background:#0f172a;color:#e2e8f0;border-radius:12px;padding:15px 18px;margin:12px 0;
+  font-family:Consolas,"Courier New",monospace;font-size:12.5px;line-height:1.65;overflow-x:auto;white-space:pre;
+  box-shadow:0 10px 26px rgba(15,23,42,.18);
+}
+.code .cm{color:#94a3b8}
+.code .k{color:#93c5fd}
+.code .s{color:#86efac}
+
+/* ---------- figures ---------- */
+.fig{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 16px 10px;box-shadow:var(--shadow);margin:14px 0 18px;overflow-x:auto}
+.fig svg{display:block;margin:0 auto;max-width:100%;height:auto;min-width:640px}
+.figcap{font-size:12.5px;color:var(--muted);text-align:center;margin-top:8px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin:4px 0 6px;font-size:12px;color:#475569}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+/* ---------- svg shared ---------- */
+.sv-bx{fill:#fff;stroke:#94a3b8;stroke-width:1.4}
+.sv-main{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.sv-dia{fill:#fff7ed;stroke:#c2410c;stroke-width:1.5}
+.sv-t{font:600 13px "Microsoft YaHei","PingFang SC",sans-serif;fill:#0f172a;text-anchor:middle;dominant-baseline:central}
+.sv-t2{font:600 12px "Microsoft YaHei","PingFang SC",sans-serif;fill:#0f172a;text-anchor:middle;dominant-baseline:central}
+.sv-ts{font:10.5px "Microsoft YaHei","PingFang SC",sans-serif;fill:#64748b;text-anchor:middle;dominant-baseline:central}
+.sv-ln{fill:none;stroke:#64748b;stroke-width:1.5}
+.sv-ln-d{fill:none;stroke:#64748b;stroke-width:1.4;stroke-dasharray:6 4}
+.sv-lb{font:11px "Microsoft YaHei","PingFang SC",sans-serif;fill:#475569}
+.sv-actor{fill:#f8fafc;stroke:#475569;stroke-width:1.4}
+.sv-life{stroke:#cbd5e1;stroke-width:1.2;stroke-dasharray:5 5;fill:none}
+.sv-layer{fill:#f8fafc;stroke:#cbd5e1;stroke-width:1.3}
+.sv-lt{font:700 12.5px "Microsoft YaHei","PingFang SC",sans-serif;fill:#334155}
+.sv-l{font:12px "Microsoft YaHei","PingFang SC",sans-serif;fill:#334155}
+.er{fill:#fff;stroke-width:1.5}
+.er-u{stroke:#6d28d9}.er-s{stroke:#0369a1}.er-c{stroke:#2563eb}.er-w{stroke:#b45309}.er-k{stroke:#0f766e}.er-p{stroke:#be123c}
+.er-name{font:600 12.5px "Microsoft YaHei","PingFang SC",sans-serif;fill:#0f172a}
+.er-attr{font:10.5px "Microsoft YaHei","PingFang SC",sans-serif;fill:#475569}
+.er-rel{fill:none;stroke:#94a3b8;stroke-width:1.4}
+.er-card{font:700 10px "Microsoft YaHei","PingFang SC",sans-serif;fill:#64748b}
+.er-tag{font:600 9.5px "Microsoft YaHei","PingFang SC",sans-serif;fill:#94a3b8}
+
+/* ---------- misc ---------- */
+.menubtn{
+  display:none;position:fixed;right:16px;top:14px;z-index:40;width:44px;height:44px;border-radius:12px;border:none;cursor:pointer;
+  background:#0f2347;color:#fff;font-size:20px;box-shadow:0 8px 20px rgba(15,35,71,.3);
+}
+#toTop{
+  position:fixed;right:22px;bottom:24px;z-index:40;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);
+  background:#fff;color:#334155;cursor:pointer;font-size:18px;box-shadow:0 8px 20px rgba(15,23,42,.15);
+}
+#toTop:hover{background:#eff6ff;color:#1d4ed8}
+.footer{margin-top:46px;padding-top:18px;border-top:1px dashed #cbd5e1;color:var(--muted);font-size:12.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.prio-legend{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--muted);margin:6px 0 4px}
+
+@media (max-width:1100px){
+  .kpis{grid-template-columns:repeat(3,1fr)}
+  .g5{grid-template-columns:repeat(2,1fr)}
+  .g3{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:1020px){
+  .side{transform:translateX(-105%);transition:transform .25s ease}
+  body.nav-open .side{transform:none;box-shadow:0 0 60px rgba(0,0,0,.4)}
+  .main{margin-left:0;padding:72px 18px 80px}
+  .menubtn{display:block}
+}
+@media (max-width:720px){
+  .g2,.g3,.g5{grid-template-columns:1fr}
+  .hero{padding:26px 22px}
+  .hero h1{font-size:26px}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+}
+@media print{
+  .side,.menubtn,#toTop{display:none!important}
+  .main{margin:0;padding:0}
+  body{background:#fff;font-size:12px}
+  .hero{box-shadow:none}
+  .fig,.tw,.card,.callout{break-inside:avoid;box-shadow:none}
+  .sec{page-break-inside:auto}
+}
+</style>
+</head>
+<body>
+
+<button class="menubtn" id="menuBtn" aria-label="打开目录">☰</button>
+
+<aside class="side">
+  <div class="brand">
+    <div class="mark">SP</div>
+    <div>
+      <b>学程 StudyPath</b>
+      <small>需求规格说明书 · V1.1</small>
+    </div>
+  </div>
+  <nav>
+    <a href="#s0"><span class="n">0</span>文档概览</a>
+    <a href="#s1"><span class="n">1</span>项目概述</a>
+    <a href="#s2"><span class="n">2</span>功能需求</a>
+    <a href="#s3"><span class="n">3</span>角色与权限</a>
+    <a href="#s4"><span class="n">4</span>流程与数据设计</a>
+    <a href="#s5"><span class="n">5</span>架构设计</a>
+    <a href="#s6"><span class="n">6</span>非功能需求</a>
+    <a href="#s7"><span class="n">7</span>计划与风险</a>
+    <a href="#s8"><span class="n">8</span>决策记录</a>
+  </nav>
+  <div class="foot">
+    数据库课程设计<br>
+    技术栈：Vue 3 + Django + MySQL 8<br>
+    <span>文档状态：已定稿 · 2026-12-27</span>
+  </div>
+</aside>
+
+<main class="main">
+<div class="wrap">
+
+  <!-- ================= HERO ================= -->
+  <header class="hero">
+    <div class="eyebrow">Database Course Design · Software Requirements Specification</div>
+    <h1>学程 StudyPath<small>学习规划与自评平台 · 需求规格说明书</small></h1>
+    <p class="desc">面向大学生的课程学习与自主学习规划一体化 Web 应用：以「学习阶段」为主线，把课表课件、每日计划、背词做题、打卡统计串成闭环；以数据库设计、多表关联、索引优化与统一异常体系作为课程设计的核心展示点。</p>
+    <div class="chips">
+      <span class="chip">版本 <b>V1.1</b></span>
+      <span class="chip">日期 <b>2026-12-27</b></span>
+      <span class="chip">技术栈 <b>Vue 3 + Django + MySQL 8</b></span>
+      <span class="chip">文档状态 <b>已定稿</b></span>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><b>5</b><span>一级功能模块</span></div>
+      <div class="kpi"><b>51</b><span>功能点（含分期）</span></div>
+      <div class="kpi"><b>24</b><span>业务数据表</span></div>
+      <div class="kpi"><b>3</b><span>期迭代计划</span></div>
+      <div class="kpi"><b>29</b><span>业务状态码</span></div>
+    </div>
+  </header>
+
+  <!-- ================= 0 概览 ================= -->
+  <section class="sec" id="s0">
+    <h2><span class="num">0</span>文档概览</h2>
+    <p class="lead">一页读懂本需求文档：为什么做、做成什么样、哪些先做、哪些留到后面。</p>
+
+    <div class="grid g2" style="margin-top:12px">
+      <div class="card">
+        <h4><span class="dot" style="background:#2563eb"></span>项目定位</h4>
+        <p>面向大学生的「课程学习 + 自主规划 + 学习自评」一体化 Web 平台。以学期阶段为数据边界，用一套数据库支撑课堂、计划、评估三条学习链路，并沉淀为可追踪的成长数据。</p>
+      </div>
+      <div class="card">
+        <h4><span class="dot" style="background:#0d9488"></span>核心主线</h4>
+        <p>选阶段 → 导入课表 / 收纳资料 → 列今日计划 / 专注计时 → 背词与做题自评 → 每日打卡 → 看板统计与报告 → 阶段归档，进入下一阶段即开启新一轮循环。</p>
+      </div>
+      <div class="card">
+        <h4><span class="dot" style="background:#b45309"></span>一期落地范围</h4>
+        <p>账号鉴权、阶段与目标、手动课表、课件上传与 PDF 预览、任务清单、专注计时、词书与翻卡、题库录入与组卷答题判分、错题本、基础看板与打卡，以及统一异常、状态码与日志。内置词书 / 示例题库随种子脚本入库，管理员可用 Django Admin 上传词书、题库与公共资料并上架供学生端只读使用。<b>AI 三项放二期，网课收藏放三期。</b></p>
+      </div>
+      <div class="card">
+        <h4><span class="dot" style="background:#be123c"></span>数据库课程亮点</h4>
+        <p>24 张表三范式设计、阶段级数据隔离、多表连接聚合看板、组合索引与覆盖索引避免回表、事务保证答题提交一致性、公共内容上架状态与可见性查询、AI 调用日志与限额统计、统一异常处理与可观测日志。</p>
+      </div>
+    </div>
+
+    <h3>文档结构</h3>
+    <div class="tw">
+      <table class="mini">
+        <thead><tr><th style="width:90px">章节</th><th>内容</th><th style="width:40%">产出用途</th></tr></thead>
+        <tbody>
+          <tr><td>1 项目概述</td><td>背景、定位、目标、范围边界、技术选型、术语</td><td>报告第一章；答辩开场说明「为什么做、做成什么」</td></tr>
+          <tr><td>2 功能需求</td><td>5 大模块、51 个功能点、优先级与一期/二期/三期划分</td><td>功能模块图与功能清单；指导开发排期</td></tr>
+          <tr><td>3 角色与权限</td><td>角色定义、学段扩展性分析、权限矩阵、状态码规范、统一异常与日志</td><td>后端鉴权与异常处理设计的直接依据</td></tr>
+          <tr><td>4 流程与数据设计</td><td>业务流程图、时序图、验收标准、E-R 图、表清单、索引与 EXPLAIN 设计、异常检测</td><td>数据库设计章节主体；答辩演示脚本来源</td></tr>
+          <tr><td>5 架构设计</td><td>总体架构、技术栈、后端分层、接口规范、安全与部署</td><td>系统设计章节；工程目录搭建依据</td></tr>
+          <tr><td>6 非功能需求</td><td>性能、安全、可用性、兼容性、可维护性、备份</td><td>质量目标与测试关注点</td></tr>
+          <tr><td>7 计划与风险</td><td>7 周里程碑、风险与应对</td><td>进度管理；答辩前自查</td></tr>
+          <tr><td>8 决策记录</td><td>9 项已定稿决策：内容来源、AI 取舍、学段、预览与导出、后台与网课期次、管理员上传可见性</td><td>开发排期依据；答辩「设计取舍」素材</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>修订记录</h3>
+    <div class="tw">
+      <table class="mini">
+        <thead><tr><th style="width:80px">版本</th><th style="width:110px">日期</th><th>说明</th><th style="width:120px">状态</th></tr></thead>
+        <tbody>
+          <tr><td>V1.1</td><td>2026-12-27</td><td>8 项待定事项定稿并新增 Q-09：AI 助学（课件讲解 / 答题解惑 / 主观题评阅）列为二期必做，新增 M2-08、M4-15 并改写 M4-14；网课收藏（M2-07）顺延三期；报告 PDF 导出纳入必做；明确管理员上传词书 / 题库 / 公共资料的通道与学生端可见规则；新增 <code>ai_call_log</code> 表与 4 个 AI 业务码，同步索引、异常检测、架构、排期</td><td><span class="pill ok">已定稿</span></td></tr>
+          <tr><td>V1.0</td><td>2026-12-27</td><td>依据《SB初步功能大纲1》整理并补充：分期优先级、角色权限、状态码与异常体系、流程图/时序图/E-R 图、索引设计、异常检测、架构设计</td><td><span class="pill ph1">初稿（已被 V1.1 取代）</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= 1 项目概述 ================= -->
+  <section class="sec" id="s1">
+    <h2><span class="num">1</span>项目概述</h2>
+    <p class="lead">项目背景、定位、建设目标与边界说明。</p>
+
+    <h3>1.1 项目背景</h3>
+    <p>大学生日常学习依赖多个相互割裂的工具：课表和课件散落在教务系统、聊天群与网盘，学习计划写在纸质待办或备忘录里，背单词和刷题各用各的 App，学期初立下的目标到期末往往无从核对。结果就是「资料找不到、计划落不了地、学得怎么样说不清」。</p>
+    <p>与此同时，一个面向学生的网站如果把「课程（课堂）」「计划（执行）」「评估（自测）」「统计（反馈）」放进同一套数据模型，就能天然形成完整的学习闭环，也正好对应数据库课程中的多表建模、关联查询、索引与事务等核心知识点。</p>
+
+    <h3>1.2 项目定位</h3>
+    <div class="callout">
+      <b class="t">一句话定位</b>
+      学程 StudyPath 是一个面向大学生的、以「学习阶段」为数据边界的课程学习与自主学习规划 Web 平台，帮助学生完成「知道这学期要学什么、每天该怎么学、学得怎么样」三件事。
+    </div>
+    <ul>
+      <li><b>课内链路</b>：课表、课程资料、课件批注、网课收藏 —— 解决「课堂给的东西放哪」。</li>
+      <li><b>课外链路</b>：每日计划、专注计时、背单词、做题自测 —— 解决「每天怎么学、学没学会」。</li>
+      <li><b>反馈链路</b>：打卡、统计看板、阶段对比、学习报告 —— 解决「我怎么知道自己有没有进步」。</li>
+    </ul>
+
+    <h3>1.3 建设目标</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th style="width:110px">维度</th><th>目标描述</th><th style="width:32%">可验证的衡量方式</th></tr></thead>
+        <tbody>
+          <tr><td><b>业务目标</b></td><td>学生在同一平台内完成「选阶段 → 存课表资料 → 列计划专注 → 背词做题 → 打卡看数据」的完整学习闭环</td><td>一期演示可走通单用户完整流程，无需跳转第三方系统</td></tr>
+          <tr><td><b>数据目标</b></td><td>建立 24 张业务表，覆盖用户域、阶段域、课程域、计划域、词汇域、测评域、AI 日志域；阶段级数据隔离；公共内容以 owner_id + status 控制可见性；所有累计数据均由明细表实时聚合</td><td>E-R 图、数据字典完整；看板数值可由 SQL 复算一致</td></tr>
+          <tr><td><b>技术目标</b></td><td>Vue 3 前后端分离 + Django REST Framework + MySQL 8；统一响应体、统一异常处理、请求级日志；关键查询有索引并给出 EXPLAIN 验证</td><td>接口联调文档 + 异常状态码清单 + EXPLAIN 截图</td></tr>
+          <tr><td><b>课设目标</b></td><td>完整呈现需求分析、概念设计（E-R）、逻辑设计、物理设计（索引/约束）、实现与测试的标准数据库课设流程</td><td>报告章节齐全；答辩可现场执行 SQL 演示优化前后差异</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>1.4 范围边界</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th style="width:50%">本期范围（做）</th><th>明确不做 / 后置（暂不做）</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>
+              <ul style="margin:0;padding-left:18px">
+                <li>桌面端 Web（Chrome / Edge，1280px 以上最佳）</li>
+                <li>大学生学段（年级 + 学期阶段）</li>
+                <li>内置词书 / 题库随种子数据入库；管理员可手动上传词书、题库与公共资料并上架，学生端只读可见</li>
+                <li>客观题规则判分（一期）；主观题 AI 评阅 + 人工复核（二期）</li>
+                <li>AI 助学（二期）：课件讲解 / 翻译、答题解惑、主观题评阅</li>
+                <li>学习报告导出 CSV 与 PDF（PDF 必须真正产出文件）</li>
+                <li>本地文件存储课件与导出文件</li>
+              </ul>
+            </td>
+            <td>
+              <ul style="margin:0;padding-left:18px">
+                <li>AI 不做范围：语音助手、整卷作业自动批改、手写识别、AI 自动出题组卷（一期完全不接 AI，二期只做上述三项）</li>
+                <li>爬虫抓取 B 站视频数据（只做链接收藏与跳转；网课收藏整体放三期）</li>
+                <li>移动端 App / 小程序</li>
+                <li>在线支付、社交聊天、老师端班级管理</li>
+                <li>高并发多租户（部署为单机或简单云环境）</li>
+              </ul>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>1.5 技术选型</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th style="width:110px">层次</th><th style="width:220px">选型</th><th>选择理由</th></tr></thead>
+        <tbody>
+          <tr><td>前端框架</td><td>Vue 3 + Vite + Vue Router + Pinia</td><td>组合式 API 上手快，组件化适合表单/列表密集的管理类界面；Pinia 管理登录态与当前阶段</td></tr>
+          <tr><td>UI 组件与图表</td><td>Element Plus + ECharts</td><td>表格、表单、弹窗、分页开箱即用；ECharts 满足看板柱状/折线/饼图/热力图</td></tr>
+          <tr><td>后端框架</td><td>Python 3.11 + Django 4.x + Django REST Framework</td><td>ORM 与迁移工具适合课设快速建库；DRF 自带序列化、认证、分页、异常钩子</td></tr>
+          <tr><td>数据库</td><td>MySQL 8.0（InnoDB，utf8mb4）</td><td>课程要求；支持事务、行锁、组合索引、EXPLAIN、窗口函数，便于展示数据库能力</td></tr>
+          <tr><td>认证</td><td>SimpleJWT（访问令牌 + 刷新令牌）</td><td>前后端分离标准做法；令牌中携带 user_id 与 role</td></tr>
+          <tr><td>文件与预览</td><td>本地 media/ 目录；PDF 用浏览器/pdf.js 预览</td><td>避免引入对象存储与转码服务，控制课设复杂度</td></tr>
+          <tr><td>报告导出</td><td>CSV 用 Python 标准库；PDF 用前端 A4 专用打印样式 + 浏览器「另存为 PDF」</td><td>不引入 LibreOffice / 无头浏览器等重型组件；导出按钮一键调用，产出真实 .pdf 文件</td></tr>
+          <tr><td>AI 能力（二期）</td><td>服务端 AI 适配层（httpx 调用兼容 OpenAI 协议的模型服务）+ 环境变量密钥</td><td>业务代码只依赖 <code>ai_client.chat(biz_type, messages)</code>，可切换模型供应商；超时、重试、限额、降级与日志集中在适配层</td></tr>
+          <tr><td>部署</td><td>Nginx + Gunicorn（可选 Docker Compose）</td><td>Nginx 托管前端静态文件并反代 /api；单机可运行</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>1.6 术语定义</h3>
+    <div class="tw">
+      <table class="mini">
+        <thead><tr><th style="width:130px">术语</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>学习阶段（stage）</td><td>用户大学期间的某个学期单元，如「大二上学期」。所有业务数据通过 stage_id 归属到阶段，切换阶段即切换数据视图</td></tr>
+          <tr><td>随堂教室</td><td>课内学习模块，包含课表、课程、课堂资料、课件批注、网课收藏</td></tr>
+          <tr><td>今日计划</td><td>任务与专注模块，包含任务清单、子任务、专注计时与专注记录</td></tr>
+          <tr><td>学测评估</td><td>自评模块，包含词汇学习（词海拾贝）与题库测评（闯关小测）两个二级区</td></tr>
+          <tr><td>成长足迹</td><td>数据查看与输出模块，包含看板、打卡日历、全局搜索、报告导出、通知提醒</td></tr>
+          <tr><td>掌握度</td><td>单词熟悉程度三档：清晰（clear）/ 模糊（fuzzy）/ 不认识（unknown）</td></tr>
+          <tr><td>生词本</td><td>由掌握度为「不认识 / 模糊」的单词自动归集出的待复习集合</td></tr>
+          <tr><td>闯关小测</td><td>从题库组卷后在线答题并自动判分的一次测评记录</td></tr>
+          <tr><td>专注段</td><td>一次「开始专注 → 结束」产生的学习时长记录，关联到具体任务</td></tr>
+          <tr><td>AI 助学</td><td>二期接入的三项大模型能力：课件讲解 / 翻译（M2-08）、题目答疑（M4-15）、主观题评阅（M4-14）；统一走服务端适配层，调用留痕于 <code>ai_call_log</code></td></tr>
+          <tr><td>公共内容</td><td>由管理员上传供全体学生使用的内容：<code>word_book</code>、<code>question</code>、<code>resource</code> 中 <code>owner_id IS NULL</code> 且 <code>status = 1（已上架）</code> 的记录；学生端只读可见，可复制到自己的词书 / 题库使用</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= 2 功能需求 ================= -->
+  <section class="sec" id="s2">
+    <h2><span class="num">2</span>功能需求</h2>
+    <p class="lead">功能框架来自《SB初步功能大纲1》五大模块，本章补充优先级、期次划分、数据表映射与验收口径。</p>
+
+    <h3>2.1 功能架构总览</h3>
+    <p>系统共设 5 个一级模块，模块之间按「谁产生数据、谁消费数据」划分边界：前四个模块产生数据，成长足迹集中消费与输出。</p>
+    <div class="grid g5" style="margin-top:12px">
+      <div class="card mod" style="--c:#6d28d9">
+        <h4>一、我的档案</h4>
+        <div class="sub">身份 · 阶段 · 目标 · 打卡</div>
+        <ul>
+          <li>进入 / 退出学程</li>
+          <li>填写我的名片</li>
+          <li>调一调学习习惯</li>
+          <li>穿梭我的大学时光</li>
+          <li>给这学期定个小目标</li>
+          <li>今日打卡 · 坚持天数</li>
+          <li>继承上学期安排</li>
+        </ul>
+      </div>
+      <div class="card mod" style="--c:#2563eb">
+        <h4>二、随堂教室</h4>
+        <div class="sub">课堂 · 课表 · 资料</div>
+        <ul>
+          <li>导入我的课表</li>
+          <li>我的课程表</li>
+          <li>收纳课堂资料</li>
+          <li>翻开课件（预览）</li>
+          <li>在课件旁写点什么</li>
+          <li>让 AI 讲讲这页课件（二期）</li>
+          <li>收藏一节网课（三期）</li>
+        </ul>
+      </div>
+      <div class="card mod" style="--c:#0f766e">
+        <h4>三、今日计划</h4>
+        <div class="sub">任务 · 专注 · 时间</div>
+        <ul>
+          <li>写下今天要做的事</li>
+          <li>做完就打个勾</li>
+          <li>子任务拆解</li>
+          <li>开始专注一会</li>
+          <li>我的专注时光</li>
+          <li>翻开计划日历</li>
+        </ul>
+      </div>
+      <div class="card mod" style="--c:#b45309">
+        <h4>四、学测评估</h4>
+        <div class="sub">词汇自评 · 题库测评</div>
+        <ul>
+          <li><b>词海拾贝</b>：挑词书 / 翻卡记词 / 认识吗 / 生词本 / 复习 / 拼写闯关 / 词汇统计</li>
+          <li><b>闯关小测</b>：题库 / 组卷 / 答题 / 判分 / 错题本 / 成绩单 / 主观题 AI 评阅</li>
+          <li><b>AI 助学（二期）</b>：问问 AI 这道题</li>
+        </ul>
+      </div>
+      <div class="card mod" style="--c:#be123c">
+        <h4>五、成长足迹</h4>
+        <div class="sub">查看 · 统计 · 输出</div>
+        <ul>
+          <li>今天过得怎么样</li>
+          <li>我这周学了多久</li>
+          <li>目标完成了多少</li>
+          <li>一路走来的变化</li>
+          <li>搜一搜我的资料</li>
+          <li>生成我的学习报告</li>
+          <li>到点喊我一声</li>
+          <li>打卡日历 · 测评统计</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout violet" style="margin-top:14px">
+      <b class="t">关于管理后台与公共内容</b>
+      管理后台（原第六模块）不单独设一级模块，入口放在「我的档案」（仅 role = admin 可见），页面与自研上传界面放<b>三期</b>。但「管理员上传词书 / 题库 / 公共资料 → 学生端可见」<b>一期即可走通</b>：管理员用 Django 自带 Admin + 导入脚本上传，保存时 <code>owner_id = NULL</code>、设 <code>edu_level</code> 与 <code>status</code>，置为「已上架（status=1）」后学生端「学测评估 / 随堂教室」的公共区只读可见；下架后立即不可见。功能清单中保留编号 M6 以便追踪。
+    </div>
+
+    <h3>2.2 功能清单与优先级</h3>
+    <div class="prio-legend">
+      <span>优先级：</span>
+      <span class="pill p0">P0 必须做</span>
+      <span class="pill p1">P1 弹性做</span>
+      <span class="pill p2">P2 可加做</span>
+      <span style="margin-left:10px">期次：</span>
+      <span class="pill ph1">一期 · 基础闭环</span>
+      <span class="pill ph2">二期 · 完善增强</span>
+      <span class="pill ph3">三期 · 加分选做</span>
+    </div>
+    <div class="tw">
+      <table>
+        <thead>
+          <tr><th style="width:70px">编号</th><th style="width:88px">模块</th><th style="width:190px">功能（产品名）</th><th>说明</th><th style="width:150px">涉及数据表</th><th style="width:130px">优先级 / 期次</th></tr>
+        </thead>
+        <tbody>
+          <!-- M1 -->
+          <tr><td>M1-01</td><td rowspan="9"><b>我的档案</b></td><td>进入 / 退出学程</td><td>用户名 + 密码注册（密码 bcrypt 哈希），登录签发 JWT；退出清除本地令牌并记录日志</td><td><code>users</code> <code>sys_log</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M1-02</td><td>填写我的名片</td><td>维护昵称、头像、专业、年级等基础资料</td><td><code>users</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M1-03</td><td>调一调学习习惯</td><td>设置每周目标学习时长、每日提醒时间、是否开启浏览器提醒</td><td><code>user_setting</code></td><td><span class="pill p1">P1 弹性</span> <span class="pill ph2">二期</span></td></tr>
+          <tr><td>M1-04</td><td>穿梭我的大学时光</td><td>创建 / 切换 / 归档学习阶段（年级 + 学期），切换后所有业务数据按阶段隔离</td><td><code>stage</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M1-05</td><td>给这学期定个小目标</td><td>设置本学期目标分、每周专注时长、背词量，供看板对比完成度</td><td><code>goal</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M1-06</td><td>今日打卡</td><td>每日签到一次，同一用户同一天唯一；记录当日专注时长快照</td><td><code>check_in</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M1-07</td><td>我已坚持 N 天</td><td>计算当前连续打卡、历史最长连续，并在打卡日历上回显</td><td><code>check_in</code></td><td><span class="pill p1">P1 弹性</span> <span class="pill ph2">二期</span></td></tr>
+          <tr><td>M1-08</td><td>继承上学期安排</td><td>新建阶段时可选复制上一阶段的课表框架、词书与任务模板（不复制学习记录与成绩）</td><td><code>stage</code> <code>course</code> <code>task</code></td><td><span class="pill p1">P1 弹性</span> <span class="pill ph2">二期</span></td></tr>
+          <tr><td>M1-09</td><td>看看我的成长记录</td><td>累计专注时长、完成任务数、已掌握词数等概览卡片</td><td>聚合查询</td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <!-- M2 -->
+          <tr><td>M2-01</td><td rowspan="8"><b>随堂教室</b></td><td>导入我的课表</td><td>手动录入课程与上课时间、地点、周次；同一阶段内时间重叠即报冲突</td><td><code>course</code> <code>schedule_item</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M2-02</td><td>批量导入课表</td><td>下载模板，上传 Excel 解析入库；逐行校验并返回失败明细（第几行、原因）</td><td><code>course</code> <code>schedule_item</code></td><td><span class="pill p1">P1 弹性</span> <span class="pill ph2">二期</span></td></tr>
+          <tr><td>M2-03</td><td>我的课程表</td><td>按周视图 / 列表查看本学期课程，显示每门课的进度、资料数、笔记数</td><td><code>course</code> <code>schedule_item</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M2-04</td><td>收纳课堂资料</td><td>按课程上传课件 / PDF / 图片 / 笔记文档；类型白名单 + 单文件大小限制（默认 20MB）；另设「公共资料区」展示管理员上架的公共资料（只读）</td><td><code>resource</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M2-05</td><td>翻开课件</td><td>PDF / 图片在线预览；PPT、Word 在一期提供下载（服务端转 PDF 预览为三期可选项，不作为前置依赖）</td><td><code>resource</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M2-06</td><td>在课件旁写点什么</td><td>按页码写文字批注、标记重点、收藏，批注列表按页排序</td><td><code>resource_note</code></td><td><span class="pill p1">P1 弹性</span> <span class="pill ph2">二期</span></td></tr>
+          <tr><td>M2-07</td><td>收藏一节网课</td><td>粘贴视频链接（B 站等），记录标题、平台、观看进度与心得，仅跳转不做抓取；<b>顺延三期</b>，并补充视频基本信息展示（标题、平台、时长、封面，手动填写为主，公开元数据接口为可选增强）</td><td><code>video_record</code></td><td><span class="pill p1">P1 弹性</span> <span class="pill ph3">三期</span></td></tr>
+          <tr><td>M2-08</td><td>让 AI 讲讲这页课件</td><td><b>AI 助学</b>：在预览页选择「解释 / 翻译 / 总结要点」，取当前页文本（无文本层时由用户粘贴片段）送大模型，流式返回结果；可一键存为当页批注；失败或超时降级为提示，不影响预览本身</td><td><code>resource</code> <code>resource_note</code> <code>ai_call_log</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph2">二期</span></td></tr>
+          <!-- M3 -->
+          <tr><td>M3-01</td><td rowspan="6"><b>今日计划</b></td><td>写下今天要做的事</td><td>任务增删改查：标题、说明、所属课程、优先级（高/中/低）、截止日期</td><td><code>task</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M3-02</td><td>做完就打个勾</td><td>勾选完成 / 取消完成，记录完成时间；按状态筛选待办与已完成</td><td><code>task</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M3-03</td><td>子任务拆解</td><td>为任务添加子任务并独立打勾，主任务进度按子任务完成比例显示</td><td><code>subtask</code></td><td><span class="pill p1">P1 弹性</span> <span class="pill ph2">二期</span></td></tr>
+          <tr><td>M3-04</td><td>开始专注一会</td><td>番茄钟（默认 25 分钟，可调 15/25/45），支持暂停 / 放弃 / 提前结束；到点页面提示</td><td><code>focus_session</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M3-05</td><td>我的专注时光</td><td>保存每次专注记录（起止时间、有效时长、关联任务），按天列表展示</td><td><code>focus_session</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M3-06</td><td>翻开计划日历</td><td>周 / 月视图查看任务截止与专注时段，支持点击某天看当日任务</td><td><code>task</code> <code>focus_session</code></td><td><span class="pill p1">P1 弹性</span> <span class="pill ph2">二期</span></td></tr>
+          <!-- M4 -->
+          <tr><td>M4-01</td><td rowspan="15"><b>学测评估</b></td><td>挑一本词书</td><td>浏览「公共词书」（管理员上传并上架，内置 2 本示例词书随种子入库）与「我的词书」；可自建词书；支持按模板批量导入单词（拼写、音标、释义、例句）</td><td><code>word_book</code> <code>word</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M4-02</td><td>翻卡记词</td><td>卡片正反面翻转记忆；支持键盘输入拼写、选择题两种作答方式；记录作答对错</td><td><code>word</code> <code>user_word</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M4-03</td><td>这个词我认识吗</td><td>每词标注掌握度：清晰 / 模糊 / 不认识，写入用户词汇表并累计复习次数</td><td><code>user_word</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M4-04</td><td>收进我的生词本</td><td>掌握度为「不认识 / 模糊」的单词自动进入生词本，可按词书筛选</td><td><code>user_word</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M4-05</td><td>今天该复习哪些词</td><td>按「不认识 → 模糊 → 未学 → 清晰」优先出复习队列；二期叠加简化遗忘曲线（1/2/4/7 天）</td><td><code>user_word</code> <code>review_log</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M4-06</td><td>拼写闯关</td><td>限时拼写 / 中英配对两类键盘小游戏，结算页展示正确率与错词</td><td><code>user_word</code> <code>review_log</code></td><td><span class="pill p1">P1 弹性</span> <span class="pill ph2">二期</span></td></tr>
+          <tr><td>M4-07</td><td>我攒下了多少词</td><td>已学词数、已掌握词数、生词数、累计正确率</td><td>聚合查询</td><td><span class="pill p1">P1 弹性</span> <span class="pill ph2">二期</span></td></tr>
+          <tr><td>M4-08</td><td>整理我的题库</td><td>「公共题库」（管理员上传并上架）只读可选用 + 本人题库增删改查；按课程、章节、难度录入题目；单题表单 + Excel 批量导入，支持单选、多选、判断、填空、简答</td><td><code>question</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M4-09</td><td>拼一份练习卷</td><td>手动勾选题目或按「课程 + 章节 + 题型 + 数量」随机抽题组卷，保存题目顺序与分值</td><td><code>paper</code> <code>paper_question</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M4-10</td><td>开始闯关</td><td>在线逐题作答，支持前后切换与暂存草稿，提交前提示未答题数</td><td><code>paper</code> <code>answer_record</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M4-11</td><td>自动判分</td><td>客观题（单选/多选/判断/填空）按标准答案规则判分；同卷不重复提交；事务保证落库一致；主观题不计入规则判分（交卷后走 M4-14 AI 评阅 / 自评，<b>AI 调用在事务提交之后</b>，不占用判分事务）</td><td><code>answer_record</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M4-12</td><td>错题收藏夹</td><td>答错题目自动进错题本，累计错误次数，支持只看错题重做（重做卷不覆盖原卷）</td><td><code>wrong_book</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M4-13</td><td>我的成绩单</td><td>历史试卷列表：得分、正确率、用时、错题数，可按课程筛选</td><td><code>paper</code> <code>answer_record</code></td><td><span class="pill p1">P1 弹性</span> <span class="pill ph2">二期</span></td></tr>
+          <tr><td>M4-14</td><td>主观题 AI 评阅</td><td><b>AI 助学（二期必做）</b>：简答题提交后调用大模型对照参考答案与采分点给出建议得分（<code>ai_score</code>）与评语（<code>ai_feedback</code>，写入 <code>answer_record</code>）；用户可复核改分；AI 不可用时降级为「查看参考答案 + 自评得分」，不影响交卷</td><td><code>question</code> <code>answer_record</code> <code>ai_call_log</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph2">二期</span></td></tr>
+          <tr><td>M4-15</td><td>问问 AI 这道题</td><td><b>AI 助学（二期必做）</b>：在错题本、试卷解析页对任意题目追问；上下文含题干、选项、标准答案、我的作答与历史解析；多轮对话，AI 给思路与分步讲解；每用户每日限额，超限返回 <code>42902</code></td><td><code>question</code> <code>ai_call_log</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph2">二期</span></td></tr>
+          <!-- M5 -->
+          <tr><td>M5-01</td><td rowspan="9"><b>成长足迹</b></td><td>今天过得怎么样</td><td>今日待办数、已完成数、今日专注时长、已打卡状态的概览卡片</td><td>聚合查询</td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M5-02</td><td>我这周学了多久</td><td>按日 / 周 / 月统计专注时长柱状图与任务完成折线图（ECharts）</td><td><code>focus_session</code> <code>task</code></td><td><span class="pill p0">P0 必须</span> <span class="pill ph1">一期</span></td></tr>
+          <tr><td>M5-03</td><td>目标完成了多少</td><td>当前阶段目标（目标分、周时长、背词量）与实际的完成度环形图 / 进度条</td><td><code>goal</code> <code>focus_session</code></td><td><span class="pill p1">P1 弹性</span> <span class="pill ph2">二期</span></td></tr>
+          <tr><td>M5-04</td><td>一路走来的变化</td><td>跨阶段对比柱状图：各阶段专注时长、完成任务数、掌握词数、平均正确率</td><td>聚合查询</td><td><span class="pill p1">P1 弹性</span> <span class="pill ph2">二期</span></td></tr>
+          <tr><td>M5-05</td><td>搜一搜我的资料</td><td>全局搜索：关键词匹配笔记、任务、单词、课件标题、网课标题，支持按模块筛选，仅返回本人数据</td><td>多表联合检索</td><td><span class="pill p1">P1 弹性</span> <span class="pill ph2">二期</span></td></tr>
+          <tr><td>M5-06</td><td>生成我的学习报告</td><td>选择月份生成学习报告：概览、时长分布、任务完成、测评成绩；<b>CSV 后端导出 + PDF 导出（二期必做，A4 专用打印版式，一键调用浏览器另存为 .pdf，含图表与页眉页脚）</b></td><td>聚合查询 + 文件导出</td><td><span class="pill p0">P0 必须</span> <span class="pill ph2">二期</span></td></tr>
+          <tr><td>M5-07</td><td>到点喊我一声</td><td>任务截止提醒、专注结束提醒、打卡提醒（浏览器 Notification API，需用户授权）</td><td><code>task</code> <code>user_setting</code></td><td><span class="pill p1">P1 弹性</span> <span class="pill ph2">二期</span></td></tr>
+          <tr><td>M5-08</td><td>打卡日历</td><td>当月日历展示打卡日期，连续打卡天数与历史最长连续</td><td><code>check_in</code></td><td><span class="pill p1">P1 弹性</span> <span class="pill ph2">二期</span></td></tr>
+          <tr><td>M5-09</td><td>测评统计</td><td>词汇掌握度分布饼图、练习正确率与成绩变化趋势</td><td><code>user_word</code> <code>paper</code></td><td><span class="pill p1">P1 弹性</span> <span class="pill ph2">二期</span></td></tr>
+          <!-- M6 -->
+          <tr><td>M6-01</td><td rowspan="4"><b>管理后台</b><br><span class="small muted">（三期 · 入口在「我的档案」）</span></td><td>管理注册用户</td><td>查看用户列表，启用 / 禁用账号，查看基础学习概况</td><td><code>users</code> <code>sys_log</code></td><td><span class="pill p2">P2 可加做</span> <span class="pill ph3">三期</span></td></tr>
+          <tr><td>M6-02</td><td>上传词书 / 题库 / 公共资料</td><td>管理员手动上传并维护公共内容：词书（Excel / JSON）、题库（Excel）、公共资料（PDF / 图片 / 文档）；设置 <code>edu_level</code>、分类与 <code>status</code>（草稿 → 已上架 → 已下架），写入时 <code>owner_id = NULL</code>；<b>上架后学生端「学测评估 / 随堂教室」公共区只读可见，下架即隐藏</b>。三期自研页面（入口在「我的档案」）；<b>一期先以 Django Admin + 导入脚本提供同一能力</b></td><td><code>word_book</code> <code>word</code> <code>question</code> <code>resource</code> <code>sys_log</code></td><td><span class="pill p2">P2 可加做</span> <span class="pill ph3">三期</span></td></tr>
+          <tr><td>M6-03</td><td>操作日志查看</td><td>按用户、时间、操作类型查询 sys_log 关键操作审计记录</td><td><code>sys_log</code></td><td><span class="pill p2">P2 可加做</span> <span class="pill ph3">三期</span></td></tr>
+          <tr><td>M6-04</td><td>数据备份与恢复</td><td>mysqldump 定时备份与手动导出；给出恢复脚本</td><td>—</td><td><span class="pill p2">P2 可加做</span> <span class="pill ph3">三期</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>2.3 分期实施规划</h3>
+    <div class="grid g3" style="margin-top:12px">
+      <div class="card" style="border-top:4px solid #2563eb">
+        <h4><span class="pill ph1">一期</span> 基础闭环（基本功能，必须完成）</h4>
+        <p>目标是让平台「先能跑起来」：一个学生能注册登录、选阶段、录课表、传课件、列任务、专注计时、背词、做题、看基础看板；<b>一期不接 AI</b>。</p>
+        <ul class="small" style="margin-top:8px;color:#334155">
+          <li>数据库建库 + 迁移脚本（24 表，含 <code>ai_call_log</code> 先建表后启用）</li>
+          <li>统一响应体、异常处理、Request-ID、日志</li>
+          <li>鉴权与角色（学生 / 管理员种子账号）</li>
+          <li>种子数据：2 本内置词书、示例题库、示例公共资料</li>
+          <li>我的档案：M1-01 · 02 · 04 · 05 · 06 · 09</li>
+          <li>随堂教室：M2-01 · 03 · 04 · 05</li>
+          <li>今日计划：M3-01 · 02 · 04 · 05</li>
+          <li>学测评估：M4-01~05 · M4-08~12</li>
+          <li>成长足迹：M5-01 · 02</li>
+          <li>管理员上传通道：Django Admin 上传词书 / 题库 / 公共资料并上架，学生端只读可见</li>
+        </ul>
+      </div>
+      <div class="card" style="border-top:4px solid #0d9488">
+        <h4><span class="pill ph2">二期</span> 完善增强 + AI 助学（重点）</h4>
+        <p>目标：补齐导入、批注、小游戏、复习算法、对比与报告，并<b>正式接入 AI 三项（必做）</b>：课件讲解、答题解惑、主观题评阅。</p>
+        <ul class="small" style="margin-top:8px;color:#334155">
+          <li><b>AI 适配层</b>：超时 / 重试 / 每日限额 / 降级 / <code>ai_call_log</code> 留痕</li>
+          <li><b>AI 三项</b>：M2-08 讲课件 · M4-15 题目答疑 · M4-14 主观题评阅</li>
+          <li>Excel 批量导入（课表 / 单词 / 题库）</li>
+          <li>分页批注、子任务、计划日历</li>
+          <li>拼写闯关、简化遗忘曲线、生词统计</li>
+          <li>习惯设置、连续打卡、继承上学期模板</li>
+          <li>目标完成度、跨阶段对比、全局搜索</li>
+          <li>学习报告导出：CSV + PDF（必做）</li>
+          <li>浏览器通知、打卡日历、测评统计</li>
+        </ul>
+      </div>
+      <div class="card" style="border-top:4px solid #6d28d9">
+        <h4><span class="pill ph3">三期</span> 后台与扩展（时间允许再做）</h4>
+        <p>目标：在不破坏主线的前提下补强管理端、网课收藏与扩展性，作为答辩亮点储备。</p>
+        <ul class="small" style="margin-top:8px;color:#334155">
+          <li>独立管理后台页面（入口在「我的档案」）：用户管理、词书 / 题库 / 公共资料上传与上下架、操作日志审计</li>
+          <li>收藏一节网课（M2-07）：链接收藏、进度与心得，视频标题 / 平台 / 时长 / 封面展示</li>
+          <li>PPT / Word 自动转 PDF 预览（可选）</li>
+          <li>定时备份脚本与恢复演练</li>
+          <li>多学段（高中 / 初中）内容标签切换</li>
+          <li>操作日志审计查询页</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout warn" style="margin-top:14px">
+      <b class="t">排期原则：先闭环、再 AI、后台后置</b>
+      每一期结束时系统都应是「可演示、可答辩」的完整状态。若时间紧张，<b>优先砍三期</b>（后台页面、网课收藏、转码预览、备份演练），其次压缩二期中的非核心完善项（拼写闯关、计划日历、通知），但<b>二期的 AI 三项与 PDF 导出不作裁剪</b>；一期范围不建议压缩，否则平台无法形成完整学习闭环。
+    </div>
+  </section>
+
+  <!-- ================= 3 角色与权限 ================= -->
+  <section class="sec" id="s3">
+    <h2><span class="num">3</span>角色与权限</h2>
+    <p class="lead">角色定义、学段扩展分析、权限矩阵，以及「关键节点状态码 + 统一异常函数 + 日志输出」的落地规范。</p>
+
+    <h3>3.1 角色定义</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th style="width:140px">角色</th><th style="width:130px">role 取值</th><th>说明与边界</th><th style="width:110px">获取方式</th><th style="width:120px">一期可用性</th></tr></thead>
+        <tbody>
+          <tr><td><b>游客（未登录）</b></td><td><code>anonymous</code></td><td>仅可访问登录 / 注册页及静态资源；访问任何 /api/v1 业务接口统一返回 401</td><td>—</td><td><span class="pill ok">是</span></td></tr>
+          <tr><td><b>普通用户（学生）</b></td><td><code>student</code></td><td>注册即获得。可使用全部学习功能；<b>所有数据仅限本人</b>，读写均按 user_id 隔离，并按当前 stage_id 二次隔离</td><td>注册自动分配</td><td><span class="pill ok">是</span></td></tr>
+          <tr><td><b>管理员</b></td><td><code>admin</code></td><td>负责公共内容维护（上传词书 / 题库 / 公共资料，控制上架与下架）、用户启用与禁用、操作日志查看与全局统计；不代学生操作学习数据</td><td>初始化种子账号 / 后台指定</td><td><span class="pill warnp">Django Admin 可用；自研页面三期</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>3.2 学段分类（大学生 / 高中生 / 初中生）可行性分析</h3>
+    <p>平台是否同时面向大学生、高中生、初中生？结论先行：<b>模型层完全支持，一期只做大学生，字段预留不增加后期改造成本。</b>分析如下：</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th style="width:120px">考察维度</th><th style="width:27%">大学生（一期实现）</th><th style="width:27%">高中生 / 初中生（扩展预留）</th><th>影响评估</th></tr></thead>
+        <tbody>
+          <tr><td>阶段命名</td><td>大一 ~ 大四 × 上 / 下学期</td><td>初一 ~ 高三 × 上 / 下学期</td><td>stage 表增加 <code>edu_level</code> 枚举与 <code>grade</code> 文本即可，结构不变</td></tr>
+          <tr><td>课表结构</td><td>周次 + 星期 + 节次 + 地点，相对固定</td><td>结构相同；走班制可能增加选课维度</td><td>schedule_item 可复用，走班需求后期加字段</td></tr>
+          <tr><td>词书 / 题库来源</td><td>四六级、考研、专业课自建</td><td>中高考词汇、同步练习题库</td><td>内容按 edu_level 打标签过滤；<b>工作量在内容版权与整理，不在数据库</b></td></tr>
+          <tr><td>权限模型</td><td>学生 / 管理员</td><td>完全一致</td><td>无需改动，仅影响可见内容集</td></tr>
+          <tr><td>合规与运营</td><td>成年人为主，风险低</td><td>涉及未成年人信息保护与内容审核</td><td>课设阶段不建议承担，作为扩展说明即可</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <b class="t">决策建议</b>
+      一期在 <code>users</code> 增加 <code>edu_level ENUM('college','high','middle') DEFAULT 'college'</code>，<code>stage</code> 同步冗余该字段；前端阶段名称按枚举渲染（大一…／高一…／初一…）。管理员上传的词书、题库与公共资料同样带 <code>edu_level</code>，学生端按本人学段过滤。这样未来开放多学段只需补内容，不需要改表结构与权限逻辑。
+    </div>
+
+    <h3>3.3 权限矩阵</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th style="width:200px">功能域</th><th style="width:110px" class="c">游客</th><th style="width:220px" class="c">普通用户（学生）</th><th class="c">管理员</th></tr></thead>
+        <tbody>
+          <tr><td>注册 / 登录</td><td class="c">✓</td><td class="c">—（已登录直接跳转首页）</td><td class="c">✓</td></tr>
+          <tr><td>退出登录 / 修改资料</td><td class="c">×</td><td class="c">本人</td><td class="c">本人</td></tr>
+          <tr><td>阶段 / 目标 / 打卡</td><td class="c">×</td><td class="c">本人数据（按 user_id + stage_id）</td><td class="c">×（不代操作）</td></tr>
+          <tr><td>课表 / 课程 / 资料</td><td class="c">×</td><td class="c">本人数据 + 公共资料只读</td><td class="c">公共资料上传 / 上下架（三期页面；一期 Django Admin）；学生数据只读</td></tr>
+          <tr><td>任务 / 专注</td><td class="c">×</td><td class="c">本人数据</td><td class="c">×</td></tr>
+          <tr><td>词书 / 单词学习记录</td><td class="c">×</td><td class="c">公共词书只读 + 本人词书与学习记录</td><td class="c">公共词书上传 / 上下架（三期页面；一期 Django Admin）；学生学习记录不可见</td></tr>
+          <tr><td>题库 / 测评 / 错题</td><td class="c">×</td><td class="c">公共题库只读 + 本人题库与测评数据</td><td class="c">公共题库上传 / 上下架（三期页面；一期 Django Admin）</td></tr>
+          <tr><td>AI 助学（二期）</td><td class="c">×</td><td class="c">本人额度内可用（每日限额）</td><td class="c">×（三期可查看 ai_call_log 汇总）</td></tr>
+          <tr><td>看板 / 搜索 / 报告</td><td class="c">×</td><td class="c">本人数据</td><td class="c">全局汇总只读（三期）</td></tr>
+          <tr><td>用户管理 / 日志审计 / 备份</td><td class="c">×</td><td class="c">×</td><td class="c">✓（三期）</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4>三层校验模型</h4>
+    <ul>
+      <li><b>第一层 · 认证</b>：请求到达业务接口前，SimpleJWT 校验 <code>Authorization: Bearer &lt;token&gt;</code>；失败抛 <code>UnauthorizedError</code> → <code>40101 / 40102</code>。</li>
+      <li><b>第二层 · 角色</b>：DRF 权限类 <code>IsAdminRole</code> 等校验 <code>request.user.role</code>；失败抛 <code>ForbiddenError</code> → <code>40301</code>。</li>
+      <li><b>第三层 · 数据归属</b>：所有查询集强制 <code>.filter(user_id=request.user.id)</code>，按主键取详情时先查归属再返回；非本人 → <code>40302</code>（而不是 404，便于定位越权问题）。</li>
+    </ul>
+    <p class="small muted">前端配合：路由 <code>meta.requiresAuth / meta.roles</code> 做菜单与页面守卫；按钮级用自定义指令按角色隐藏；Axios 响应拦截器统一处理 401（清理令牌跳登录）与 403（提示无权限）。</p>
+
+    <h3>3.5 统一响应体与状态码规范</h3>
+    <p>所有接口（含错误）统一返回如下 JSON 信封，前端只需解析 <code>code</code> 与 <code>message</code>，<code>request_id</code> 用于和日志对齐定位。</p>
+    <div class="code">{
+  <span class="k">"code"</span>: 0,                    <span class="cm">// 0 成功；非 0 为业务错误码</span>
+  <span class="k">"message"</span>: <span class="s">"ok"</span>,
+  <span class="k">"data"</span>: { <span class="k">"token"</span>: <span class="s">"eyJhbGciOi..."</span>, <span class="k">"user"</span>: { <span class="k">"id"</span>: 12, <span class="k">"username"</span>: <span class="s">"stella"</span>, <span class="k">"role"</span>: <span class="s">"student"</span> } },
+  <span class="k">"request_id"</span>: <span class="s">"9f2c1a7e-3b0f-4f5a-9a51-0d0a5f2e7c11"</span>,
+  <span class="k">"timestamp"</span>: <span class="s">"2026-12-27T16:40:00+08:00"</span>
+}</div>
+
+    <h4>HTTP 状态码映射</h4>
+    <div class="tw">
+      <table>
+        <thead><tr><th style="width:95px">HTTP</th><th style="width:170px">语义</th><th style="width:28%">典型场景 / 业务码</th><th>前端表现</th></tr></thead>
+        <tbody>
+          <tr><td class="nowrap"><b>200</b> / <b>201</b></td><td>成功 / 创建成功</td><td>code = 0</td><td>正常渲染数据</td></tr>
+          <tr><td><b>400</b></td><td>参数校验失败</td><td>字段缺失、格式错误 — <code>40001 / 40002</code></td><td>表单项红字提示</td></tr>
+          <tr><td><b>401</b></td><td>未认证</td><td>未带令牌 <code>40101</code>；令牌过期/无效 <code>40102</code>；账号密码错误 <code>40103</code></td><td>清理令牌，跳转登录页（登录接口除外）</td></tr>
+          <tr><td><b>403</b></td><td>无权限</td><td>角色不足 <code>40301</code>；访问他人数据 <code>40302</code></td><td>Toast「无权限访问」，不跳页</td></tr>
+          <tr><td><b>404</b></td><td>资源不存在</td><td>记录不存在 <code>40401</code>；接口路径不存在 <code>40402</code></td><td>空状态页 / Toast</td></tr>
+          <tr><td><b>405</b></td><td>方法不允许</td><td>GET 访问仅支持 POST 的接口 <code>40501</code></td><td>开发期即可发现，不需特殊处理</td></tr>
+          <tr><td><b>409</b></td><td>资源冲突</td><td>用户名已存在 <code>40901</code>；课表时间冲突 <code>40902</code>；阶段重名 <code>40903</code>；今日已打卡 <code>40904</code></td><td>Toast 说明冲突对象（如冲突课程名）</td></tr>
+          <tr><td><b>413</b></td><td>请求体过大</td><td>上传文件超过大小限制 <code>41301</code></td><td>提示限制值（如 20MB）</td></tr>
+          <tr><td><b>415</b></td><td>媒体类型不支持</td><td>上传文件类型不在白名单 <code>41501</code></td><td>提示允许的扩展名</td></tr>
+          <tr><td><b>422</b></td><td>业务规则不满足</td><td>阶段已归档禁止修改 <code>42201</code>；试卷已提交不可重复作答 <code>42202</code></td><td>Toast + 禁用对应操作按钮</td></tr>
+          <tr><td><b>429</b></td><td>请求过于频繁</td><td>登录失败次数超限 <code>42901</code>；AI 调用超出每日额度 <code>42902</code></td><td>提示稍后再试及等待时间 / 剩余额度</td></tr>
+          <tr><td><b>500</b></td><td>服务端异常</td><td>数据库异常 <code>50001</code>；未捕获异常 <code>50002</code></td><td>Toast「系统开小差了」并展示 request_id 后 6 位</td></tr>
+          <tr><td><b>502</b> / <b>504</b></td><td>上游 AI 服务异常 / 超时</td><td>模型服务报错或内容审核拦截 <code>50201</code>；调用超时 <code>50401</code></td><td>Toast「AI 开小差了，请稍后再试」，页面其他功能不受影响</td></tr>
+          <tr><td><b>503</b></td><td>服务暂不可用</td><td>依赖服务异常 / 维护 <code>50301</code>；AI 未配置 <code>50302</code></td><td>倒计时重试入口；AI 入口置灰并说明原因</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4>业务状态码总表（共 29 个，含成功码 0）</h4>
+    <div class="tw">
+      <table>
+        <thead><tr><th style="width:90px">业务码</th><th style="width:95px">HTTP</th><th style="width:210px">名称</th><th>触发时机（关键节点）</th></tr></thead>
+        <tbody>
+          <tr><td><code>0</code></td><td>200</td><td>SUCCESS</td><td>请求正常完成</td></tr>
+          <tr><td><code>40001</code></td><td>400</td><td>PARAM_INVALID</td><td>Serializer 校验失败、必填缺失、日期格式非法</td></tr>
+          <tr><td><code>40002</code></td><td>400</td><td>FIELD_ILLEGAL</td><td>页码 / 每页条数越界、排序字段不在白名单</td></tr>
+          <tr><td><code>40101</code></td><td>401</td><td>TOKEN_MISSING</td><td>业务接口未携带 Authorization 头</td></tr>
+          <tr><td><code>40102</code></td><td>401</td><td>TOKEN_INVALID</td><td>令牌签名错误 / 已过期 / 格式不合法</td></tr>
+          <tr><td><code>40103</code></td><td>401</td><td>LOGIN_FAILED</td><td>登录时用户名不存在或密码不匹配（文案统一不暴露账号是否存在）</td></tr>
+          <tr><td><code>40104</code></td><td>401</td><td>ACCOUNT_DISABLED</td><td>管理员已禁用该账号后尝试登录</td></tr>
+          <tr><td><code>40301</code></td><td>403</td><td>ROLE_DENIED</td><td>学生访问管理端接口 / 管理员访问他人私密数据</td></tr>
+          <tr><td><code>40302</code></td><td>403</td><td>DATA_NOT_OWNED</td><td>URL 中资源 id 属于其他用户（任务、试卷、阶段…）</td></tr>
+          <tr><td><code>40401</code></td><td>404</td><td>RESOURCE_NOT_FOUND</td><td>记录不存在或已删除，或阶段不属于当前用户</td></tr>
+          <tr><td><code>40402</code></td><td>404</td><td>ROUTE_NOT_FOUND</td><td>请求路径未匹配任何路由</td></tr>
+          <tr><td><code>40501</code></td><td>405</td><td>METHOD_NOT_ALLOWED</td><td>使用 PUT 调用仅 POST 的提交接口</td></tr>
+          <tr><td><code>40901</code></td><td>409</td><td>USERNAME_EXISTS</td><td>注册时用户名已存在</td></tr>
+          <tr><td><code>40902</code></td><td>409</td><td>SCHEDULE_CONFLICT</td><td>课表录入 / 导入时与已有条目时间重叠（同周次集合内）</td></tr>
+          <tr><td><code>40903</code></td><td>409</td><td>STAGE_DUPLICATE</td><td>同一用户同一年级 + 学期重复创建阶段</td></tr>
+          <tr><td><code>40904</code></td><td>409</td><td>CHECKIN_DUPLICATE</td><td>今日已打卡，重复提交（前端应置灰按钮，后端做幂等兜底）</td></tr>
+          <tr><td><code>41301</code></td><td>413</td><td>FILE_TOO_LARGE</td><td>课件 / 头像 / 导入文件超过大小上限</td></tr>
+          <tr><td><code>41501</code></td><td>415</td><td>FILE_TYPE_UNSUPPORTED</td><td>扩展名或 MIME 不在白名单（如 .exe）</td></tr>
+          <tr><td><code>42201</code></td><td>422</td><td>STAGE_ARCHIVED</td><td>对已归档阶段做新增 / 修改 / 删除操作</td></tr>
+          <tr><td><code>42202</code></td><td>422</td><td>PAPER_SUBMITTED</td><td>同一试卷重复提交 / 修改已提交答案</td></tr>
+          <tr><td><code>42203</code></td><td>422</td><td>PAPER_EMPTY</td><td>提交空白卷（一题未答），需确认后才允许提交</td></tr>
+          <tr><td><code>42901</code></td><td>429</td><td>TOO_MANY_REQUESTS</td><td>同一 IP / 账号 10 分钟内登录失败超过 10 次</td></tr>
+          <tr><td><code>42902</code></td><td>429</td><td>AI_QUOTA_EXCEEDED</td><td>AI 调用超出当日额度（默认 30 次 / 人 / 日，按 ai_call_log 成功次数计数）</td></tr>
+          <tr><td><code>50001</code></td><td>500</td><td>DB_ERROR</td><td>IntegrityError（违反唯一约束兜底）、OperationalError（连接失败）</td></tr>
+          <tr><td><code>50002</code></td><td>500</td><td>INTERNAL_ERROR</td><td>未被业务捕获的任意异常，兜底返回，不暴露堆栈</td></tr>
+          <tr><td><code>50201</code></td><td>502</td><td>AI_UPSTREAM_ERROR</td><td>模型服务返回错误、鉴权失败或输出被内容安全策略拦截（二期）</td></tr>
+          <tr><td><code>50301</code></td><td>503</td><td>SERVICE_UNAVAILABLE</td><td>健康检查失败：数据库不可用、磁盘空间不足</td></tr>
+          <tr><td><code>50302</code></td><td>503</td><td>AI_NOT_CONFIGURED</td><td>未配置模型密钥（环境变量为空）或 AI 开关关闭时请求 AI 接口（二期）</td></tr>
+          <tr><td><code>50401</code></td><td>504</td><td>AI_TIMEOUT</td><td>模型调用超过读超时（默认 30s）且重试 1 次仍失败（二期）</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>3.6 统一异常处理与日志规范</h3>
+    <p>要求：<b>所有异常都从统一函数出口、所有错误响应都带 request_id、所有 4xx/5xx 都有日志</b>。实现上由「异常类层次 + 全局 handler + 中间件 + 日志格式」四部分组成。</p>
+
+    <h4>① 异常类层次（apps/common/exceptions.py）</h4>
+    <div class="code"><span class="k">class</span> BusinessException(Exception):
+    http_status = 400
+    code = 40000
+    <span class="k">def</span> __init__(self, message=<span class="s">"请求处理失败"</span>, code=None, data=None, http_status=None):
+        self.message = message
+        self.code = code <span class="k">or</span> self.code
+        self.data = data
+        <span class="k">if</span> http_status: self.http_status = http_status
+        super().__init__(message)
+
+<span class="cm"># 常用子类（直接指定状态码与业务码）</span>
+ValidationError        → 400 / 40001     UnauthorizedError → 401 / 40101
+ForbiddenError         → 403 / 40301     NotFoundError     → 404 / 40401
+ConflictError          → 409 / 40901     PayloadTooLarge   → 413 / 41301
+UnsupportedFileError   → 415 / 41501     UnprocessableError→ 422 / 42201
+TooManyRequestsError   → 429 / 42901     ServiceError      → 500 / 50002
+<span class="cm"># 二期 · AI 适配层异常（在 apps/ai/client.py 内抛出，消息不暴露供应商细节）</span>
+AiNotConfiguredError   → 503 / 50302     AiUpstreamError   → 502 / 50201
+AiTimeoutError         → 504 / 50401     AiQuotaExceeded   → 429 / 42902</div>
+
+    <h4>② 全局异常处理器（DRF EXCEPTION_HANDLER）</h4>
+    <div class="code"><span class="k">def</span> custom_exception_handler(exc, ctx):
+    rid = getattr(ctx[<span class="s">"request"</span>], <span class="s">"request_id"</span>, <span class="s">"-"</span>)
+    uid = getattr(ctx[<span class="s">"request"</span>].user, <span class="s">"id"</span>, None)
+
+    <span class="k">if</span> isinstance(exc, BusinessException):            <span class="cm"># 业务可预期错误：warn 级日志</span>
+        log.warning(<span class="s">"biz_error rid=%s uid=%s code=%s msg=%s"</span>, rid, uid, exc.code, exc.message)
+        <span class="k">return</span> envelope(exc.http_status, exc.code, exc.message, exc.data, rid)
+
+    <span class="k">if</span> isinstance(exc, IntegrityError):               <span class="cm"># 数据库约束冲突兜底</span>
+        log.error(<span class="s">"db_integrity rid=%s uid=%s"</span>, rid, uid, exc_info=True)
+        <span class="k">return</span> envelope(409, 40901, <span class="s">"数据冲突，请刷新后重试"</span>, None, rid)
+
+    <span class="k">if</span> isinstance(exc, (OperationalError, InterfaceError)):   <span class="cm"># 数据库连接异常</span>
+        log.error(<span class="s">"db_unavailable rid=%s"</span>, rid, exc_info=True)
+        <span class="k">return</span> envelope(503, 50301, <span class="s">"服务暂不可用，请稍后重试"</span>, None, rid)
+
+    resp = drf_default_handler(exc, ctx)               <span class="cm"># DRF 已知异常：400/401/403/404/405 归一化</span>
+    <span class="k">if</span> resp <span class="k">is not</span> None:
+        log.warning(<span class="s">"drf_error rid=%s uid=%s status=%s"</span>, rid, uid, resp.status_code)
+        <span class="k">return</span> normalize(resp, rid)
+
+    log.exception(<span class="s">"unhandled_error rid=%s uid=%s"</span>, rid, uid)   <span class="cm"># 兜底 500：error 级 + 完整堆栈</span>
+    <span class="k">return</span> envelope(500, 50002, <span class="s">"系统开小差了，请稍后重试"</span>, None, rid)</div>
+
+    <h4>③ Request-ID 中间件与日志输出</h4>
+    <div class="code"><span class="cm"># 中间件：为每个请求生成 X-Request-Id，写入线程局部变量与响应头</span>
+<span class="k">class</span> RequestIdMiddleware:
+    <span class="k">def</span> __call__(self, request):
+        rid = request.headers.get(<span class="s">"X-Request-Id"</span>) <span class="k">or</span> str(uuid4())
+        request.request_id = rid
+        start = time.time()
+        response = self.get_response(request)
+        cost = int((time.time() - start) * 1000)
+        response[<span class="s">"X-Request-Id"</span>] = rid
+        <span class="cm"># 慢请求（&gt;1000ms）单独打 warn，便于性能排查</span>
+        <span class="k">if</span> cost &gt; 1000:
+            log.warning(<span class="s">"slow_request rid=%s path=%s cost=%sms"</span>, rid, request.path, cost)
+        <span class="k">return</span> response
+
+<span class="cm"># 单行 JSON 日志样例（logs/app.log）</span>
+{<span class="s">"ts"</span>:<span class="s">"2026-12-27T16:40:01.312+08:00"</span>,<span class="s">"level"</span>:<span class="s">"WARN"</span>,<span class="s">"rid"</span>:<span class="s">"9f2c1a7e"</span>,<span class="s">"uid"</span>:12,
+ <span class="s">"method"</span>:<span class="s">"POST"</span>,<span class="s">"path"</span>:<span class="s">"/api/v1/schedules"</span>,<span class="s">"status"</span>:409,<span class="s">"code"</span>:40902,<span class="s">"ms"</span>:38,
+ <span class="s">"msg"</span>:<span class="s">"课表时间冲突：已存在「高等数学」周三 08:00-09:40"</span>}</div>
+
+    <div class="tw">
+      <table class="mini">
+        <thead><tr><th style="width:130px">日志规则</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>分级</td><td>4xx 业务/客户端错误 → <code>WARN</code>；5xx 与未捕获异常 → <code>ERROR</code>（带堆栈）；关键写操作（登录、提交试卷、删除）→ <code>INFO</code> 并写 sys_log 审计表</td></tr>
+          <tr><td>文件与轮转</td><td><code>logs/app.log</code>（全量，按天轮转，保留 14 天）、<code>logs/error.log</code>（仅 ERROR 及以上）；单文件 50MB 切分</td></tr>
+          <tr><td>脱敏</td><td>禁止记录 password、token、Authorization 头、身份证等敏感字段；请求体只记关键业务字段</td></tr>
+          <tr><td>关联定位</td><td>响应头与响应体均带 request_id；用户报错截图中的 request_id 后 6 位可直接在日志检索到对应请求</td></tr>
+          <tr><td>前端日志</td><td>Axios 拦截器对 5xx 统一 Toast 并附带 request_id；Vue <code>app.config.errorHandler</code> 捕获脚本错误（二期上报到日志接口）</td></tr>
+          <tr><td>AI 调用日志（二期）</td><td>每次调用在 <code>ai_call_log</code> 落一条：<code>user_id、stage_id、biz_type（explain / qa / essay_grade）、model、tokens、latency_ms、status（success / timeout / error / limited）、request_id</code>；文件日志只记一行摘要，不写完整 prompt 与回答正文，不记录 API Key</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout ok">
+      <b class="t">关键节点状态码落地检查点</b>
+      注册重复（40901）→ 登录失败（40103）→ 无令牌（40101）→ 令牌过期（40102）→ 越权访问他人数据（40302）→ 课表冲突（40902）→ 重复打卡（40904）→ 重复提交试卷（42202）→ 文件超限（41301 / 41501）→ 数据库异常（50001）→ 未知异常（50002）；二期补充：AI 未配置（50302）→ 超时（50401）→ 上游错误（50201）→ 超额（42902）。每个检查点在验收测试中均需提供一条可复现请求。
+    </div>
+  </section>
+
+  <!-- ================= 4 流程与数据设计 ================= -->
+  <section class="sec" id="s4">
+    <h2><span class="num">4</span>流程与数据设计</h2>
+    <p class="lead">业务流程图、核心时序图、功能验收标准、E-R 图、数据表与索引设计、异常检测机制。</p>
+
+    <h3>4.1 核心业务流程图</h3>
+    <p>主流程以「学习阶段」为单位循环：进入阶段后完成课表与资料准备，再进入日常执行（计划 → 学习 → 评估 → 打卡 → 看板），阶段结束后归档并开启下一阶段。所有数据读写均带当前 <code>stage_id</code>。</p>
+    <div class="fig">
+      <svg viewBox="0 0 920 890" role="img" aria-label="核心业务流程图">
+        <defs>
+          <marker id="mf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#64748b"/>
+          </marker>
+        </defs>
+        <!-- connectors -->
+        <line class="sv-ln" x1="460" y1="50" x2="460" y2="72" marker-end="url(#mf)"/>
+        <line class="sv-ln" x1="340" y1="104" x2="266" y2="104" marker-end="url(#mf)"/>
+        <text class="sv-lb" x="300" y="96" text-anchor="middle">否</text>
+        <path class="sv-ln" d="M150 126 V187 H308" marker-end="url(#mf)"/>
+        <text class="sv-lb" x="160" y="178">登录成功</text>
+        <line class="sv-ln" x1="460" y1="134" x2="460" y2="162" marker-end="url(#mf)"/>
+        <text class="sv-lb" x="472" y="152">是</text>
+        <line class="sv-ln" x1="460" y1="210" x2="460" y2="242" marker-end="url(#mf)"/>
+        <line class="sv-ln" x1="460" y1="290" x2="460" y2="322" marker-end="url(#mf)"/>
+        <line class="sv-ln" x1="460" y1="370" x2="460" y2="402" marker-end="url(#mf)"/>
+        <line class="sv-ln" x1="460" y1="450" x2="460" y2="482" marker-end="url(#mf)"/>
+        <line class="sv-ln" x1="460" y1="530" x2="460" y2="562" marker-end="url(#mf)"/>
+        <line class="sv-ln" x1="460" y1="610" x2="460" y2="642" marker-end="url(#mf)"/>
+        <line class="sv-ln" x1="460" y1="690" x2="460" y2="702" marker-end="url(#mf)"/>
+        <line class="sv-ln" x1="460" y1="768" x2="460" y2="780" marker-end="url(#mf)"/>
+        <text class="sv-lb" x="474" y="776">是</text>
+        <line class="sv-ln" x1="460" y1="828" x2="460" y2="838" marker-end="url(#mf)"/>
+        <path class="sv-ln" d="M340 736 H240 V427 H306" marker-end="url(#mf)"/>
+        <text class="sv-lb" x="232" y="600" text-anchor="end">否：留在本阶段继续学习</text>
+
+        <!-- nodes -->
+        <rect class="sv-main" x="360" y="14" width="200" height="36" rx="18"/>
+        <text class="sv-t" x="460" y="32">开始 · 进入系统</text>
+
+        <polygon class="sv-dia" points="460,74 580,104 460,134 340,104"/>
+        <text class="sv-t" x="460" y="104">是否已登录？</text>
+
+        <rect class="sv-bx" x="40" y="82" width="220" height="44" rx="10"/>
+        <text class="sv-t" x="150" y="104">注册 / 登录（JWT 鉴权）</text>
+
+        <rect class="sv-bx" x="310" y="164" width="300" height="46" rx="10"/>
+        <text class="sv-t" x="460" y="187">选择 / 创建学习阶段（年级 + 学期）</text>
+
+        <rect class="sv-bx" x="310" y="244" width="300" height="46" rx="10"/>
+        <text class="sv-t" x="460" y="267">设定本学期目标（目标分 / 时长 / 词量）</text>
+
+        <rect class="sv-bx" x="310" y="324" width="300" height="46" rx="10"/>
+        <text class="sv-t" x="460" y="347">导入课表 · 收纳课堂资料 · 收藏网课</text>
+
+        <rect class="sv-bx" x="310" y="404" width="300" height="46" rx="10"/>
+        <text class="sv-t" x="460" y="427">日常学习：列今日计划 · 专注计时</text>
+
+        <rect class="sv-bx" x="310" y="484" width="300" height="46" rx="10"/>
+        <text class="sv-t" x="460" y="507">学测评估：翻卡背词 · 闯关小测</text>
+
+        <rect class="sv-bx" x="310" y="564" width="300" height="46" rx="10"/>
+        <text class="sv-t" x="460" y="587">今日打卡 · 学习数据入库</text>
+
+        <rect class="sv-bx" x="310" y="644" width="300" height="46" rx="10"/>
+        <text class="sv-t" x="460" y="667">成长足迹：看板统计 · 报告导出</text>
+
+        <polygon class="sv-dia" points="460,704 580,736 460,768 340,736"/>
+        <text class="sv-t" x="460" y="736">阶段是否结束？</text>
+
+        <rect class="sv-bx" x="310" y="782" width="300" height="46" rx="10"/>
+        <text class="sv-t" x="460" y="805">阶段归档 · 继承模板 · 开启下一阶段</text>
+
+        <rect class="sv-main" x="360" y="840" width="200" height="34" rx="17"/>
+        <text class="sv-t" x="460" y="857">毕业 / 结束</text>
+      </svg>
+      <div class="figcap">图 4-1　学程 StudyPath 核心业务流程图（阶段循环模型）</div>
+    </div>
+
+    <h3>4.2 核心时序图</h3>
+    <h4>（1）登录鉴权时序</h4>
+    <div class="fig">
+      <svg viewBox="0 0 920 470" role="img" aria-label="登录鉴权时序图">
+        <defs>
+          <marker id="ms1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L10 10 z" fill="#64748b"/>
+          </marker>
+        </defs>
+        <!-- lifelines -->
+        <line class="sv-life" x1="92" y1="48" x2="92" y2="456"/>
+        <line class="sv-life" x1="265" y1="48" x2="265" y2="456"/>
+        <line class="sv-life" x1="480" y1="48" x2="480" y2="456"/>
+        <line class="sv-life" x1="667" y1="48" x2="667" y2="456"/>
+        <line class="sv-life" x1="840" y1="48" x2="840" y2="456"/>
+        <!-- actors -->
+        <rect class="sv-actor" x="24" y="12" width="136" height="36" rx="8"/>
+        <text class="sv-t2" x="92" y="30">浏览器（Vue）</text>
+        <rect class="sv-actor" x="200" y="12" width="130" height="36" rx="8"/>
+        <text class="sv-t2" x="265" y="30">路由 / 页面</text>
+        <rect class="sv-actor" x="400" y="12" width="160" height="36" rx="8"/>
+        <text class="sv-t2" x="480" y="30">认证服务 AuthService</text>
+        <rect class="sv-actor" x="612" y="12" width="110" height="36" rx="6"/>
+        <text class="sv-t2" x="667" y="30">MySQL 用户表</text>
+        <rect class="sv-actor" x="780" y="12" width="120" height="36" rx="6"/>
+        <text class="sv-t2" x="840" y="30">日志 Logger</text>
+
+        <!-- messages -->
+        <line class="sv-ln" x1="92" y1="90" x2="474" y2="90" marker-end="url(#ms1)"/>
+        <text class="sv-lb" x="102" y="82">POST /api/auth/login（username, password）</text>
+
+        <line class="sv-ln" x1="480" y1="130" x2="661" y2="130" marker-end="url(#ms1)"/>
+        <text class="sv-lb" x="490" y="122">① 查询用户（password_hash、role）</text>
+
+        <line class="sv-ln-d" x1="667" y1="168" x2="486" y2="168" marker-end="url(#ms1)"/>
+        <text class="sv-lb" x="500" y="160">用户记录 / 空</text>
+
+        <line class="sv-ln" x1="480" y1="206" x2="834" y2="206" marker-end="url(#ms1)"/>
+        <text class="sv-lb" x="490" y="198">② 写入登录日志（rid、结果）</text>
+
+        <line class="sv-ln-d" x1="480" y1="246" x2="98" y2="246" marker-end="url(#ms1)"/>
+        <text class="sv-lb" x="108" y="238">200 { code:0, token, user }（成功分支）</text>
+
+        <line class="sv-ln-d" x1="480" y1="286" x2="98" y2="286" marker-end="url(#ms1)"/>
+        <text class="sv-lb" x="108" y="278">401 { code:40103, "账号或密码错误" }（失败分支）</text>
+
+        <line class="sv-ln" x1="92" y1="330" x2="259" y2="330" marker-end="url(#ms1)"/>
+        <text class="sv-lb" x="102" y="322">③ 跳转首页，请求头附带 Bearer &lt;token&gt;</text>
+
+        <line class="sv-ln" x1="265" y1="370" x2="474" y2="370" marker-end="url(#ms1)"/>
+        <text class="sv-lb" x="275" y="362">④ 每次请求校验 JWT 与角色权限</text>
+
+        <line class="sv-ln-d" x1="480" y1="412" x2="271" y2="412" marker-end="url(#ms1)"/>
+        <text class="sv-lb" x="281" y="404">通过 200；失效 401；越权 403（统一异常兜底）</text>
+      </svg>
+      <div class="figcap">图 4-2　登录鉴权时序图（含成功 / 失败分支与请求级鉴权）</div>
+    </div>
+
+    <h4>（2）答题提交与判分时序（事务一致性）</h4>
+    <div class="fig">
+      <svg viewBox="0 0 900 460" role="img" aria-label="答题提交时序图">
+        <defs>
+          <marker id="ms2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L10 10 z" fill="#64748b"/>
+          </marker>
+        </defs>
+        <line class="sv-life" x1="85" y1="48" x2="85" y2="446"/>
+        <line class="sv-life" x1="265" y1="48" x2="265" y2="446"/>
+        <line class="sv-life" x1="455" y1="48" x2="455" y2="446"/>
+        <line class="sv-life" x1="635" y1="48" x2="635" y2="446"/>
+        <line class="sv-life" x1="805" y1="48" x2="805" y2="446"/>
+
+        <rect class="sv-actor" x="20" y="12" width="130" height="36" rx="8"/>
+        <text class="sv-t2" x="85" y="30">浏览器（Vue）</text>
+        <rect class="sv-actor" x="190" y="12" width="150" height="36" rx="8"/>
+        <text class="sv-t2" x="265" y="30">答题 Service</text>
+        <rect class="sv-actor" x="380" y="12" width="150" height="36" rx="8"/>
+        <text class="sv-t2" x="455" y="30">判分 Service</text>
+        <rect class="sv-actor" x="570" y="12" width="130" height="36" rx="6"/>
+        <text class="sv-t2" x="635" y="30">MySQL 事务</text>
+        <rect class="sv-actor" x="740" y="12" width="130" height="36" rx="6"/>
+        <text class="sv-t2" x="805" y="30">日志 Logger</text>
+
+        <line class="sv-ln" x1="85" y1="92" x2="259" y2="92" marker-end="url(#ms2)"/>
+        <text class="sv-lb" x="95" y="84">① POST /api/exams/12/submit（答题卡）</text>
+
+        <line class="sv-ln" x1="265" y1="132" x2="449" y2="132" marker-end="url(#ms2)"/>
+        <text class="sv-lb" x="275" y="124">② judge(paper, answers)</text>
+
+        <line class="sv-ln" x1="455" y1="172" x2="629" y2="172" marker-end="url(#ms2)"/>
+        <text class="sv-lb" x="465" y="164">③ BEGIN · 查试卷题目与标准答案</text>
+
+        <line class="sv-ln-d" x1="635" y1="210" x2="461" y2="210" marker-end="url(#ms2)"/>
+        <text class="sv-lb" x="475" y="202">paper_question JOIN question</text>
+
+        <line class="sv-ln" x1="455" y1="250" x2="629" y2="250" marker-end="url(#ms2)"/>
+        <text class="sv-lb" x="465" y="242">④ 写 answer_record · 更新错题 wrong_book</text>
+
+        <line class="sv-ln" x1="455" y1="290" x2="629" y2="290" marker-end="url(#ms2)"/>
+        <text class="sv-lb" x="465" y="282">⑤ COMMIT（任一步失败 → ROLLBACK）</text>
+
+        <line class="sv-ln" x1="455" y1="332" x2="799" y2="332" marker-end="url(#ms2)"/>
+        <text class="sv-lb" x="465" y="324">⑥ 记录判分耗时与异常</text>
+
+        <line class="sv-ln-d" x1="455" y1="372" x2="271" y2="372" marker-end="url(#ms2)"/>
+        <text class="sv-lb" x="281" y="364">返回 score · 正确率 · 错题数</text>
+
+        <line class="sv-ln-d" x1="265" y1="414" x2="91" y2="414" marker-end="url(#ms2)"/>
+        <text class="sv-lb" x="101" y="406">200 {code:0,data:{score…}}；异常 500 {code:50001, request_id}</text>
+      </svg>
+      <div class="figcap">图 4-3　答题提交与判分时序图（事务 + 异常回滚；主观题 AI 评阅在事务外执行）</div>
+    </div>
+    <p class="small muted" style="margin-top:8px">二期说明：简答题的 AI 评阅（M4-14）发生在 ⑤ COMMIT 成功之后，由独立接口 <code>POST /api/v1/ai/essay-grade</code> 触发，写入 <code>answer_record.ai_score / ai_feedback</code> 并追加一条 <code>ai_call_log</code>；AI 超时或报错只影响评阅结果（前端提示「AI 评阅暂不可用，可先自评」），不会让已经成功的交卷事务回滚。</p>
+
+    <h3>4.3 功能验收标准</h3>
+    <p>采用「前置条件 → 操作步骤 → 预期结果」的可测口径，验收通过需同时满足功能结果与状态码 / 日志表现。</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th style="width:70px">编号</th><th style="width:130px">对应功能</th><th style="width:20%">前置条件</th><th style="width:24%">操作步骤</th><th>预期结果（通过标准）</th></tr></thead>
+        <tbody>
+          <tr><td>AC-01</td><td>注册 / 登录 / 退出</td><td>系统可访问，库中无 test01 账号</td><td>① 注册 test01 → ② 用错误密码登录 → ③ 正确密码登录 → ④ 点击退出</td><td>① 201 code 0；② 401 code 40103 且不暴露「用户不存在」；③ 200 返回 token 与 role=student；④ 本地令牌清除，再访问受保护接口得 401 code 40101</td></tr>
+          <tr><td>AC-02</td><td>阶段切换与数据隔离</td><td>用户已有「大一上」阶段及 2 条任务</td><td>新建「大二上」并切换，查看任务列表与看板</td><td>切换后任务列表为空，看板数值为 0；切回「大一上」原数据完整可见；同一「大二上」重复创建返回 409 code 40903</td></tr>
+          <tr><td>AC-03</td><td>课表冲突检测</td><td>当前阶段已有周一 08:00–09:40「高等数学」（1–16 周）</td><td>新增周一 08:30–10:00「大学英语」</td><td>返回 409 code 40902，message 指明冲突课程「高等数学」；数据库未写入新记录</td></tr>
+          <tr><td>AC-04</td><td>资料上传校验</td><td>已登录且存在课程记录</td><td>依次上传 .exe 文件、25MB PDF、3MB PDF</td><td>① 415 code 41501；② 413 code 41301；③ 201 成功且列表可见、可预览；删除他人资源返回 403 code 40302</td></tr>
+          <tr><td>AC-05</td><td>任务打勾与专注计时</td><td>今日有 1 条未完成任务</td><td>开始专注 → 中途暂停 2 分钟 → 继续 → 结束 → 勾选任务完成</td><td>生成 1 条 focus_session，有效时长不含暂停；任务状态变为 done 且 completed_at 非空</td></tr>
+          <tr><td>AC-06</td><td>翻卡记词与掌握度</td><td>词书内至少 10 个单词</td><td>对单词 A 选「不认识」、单词 B 选「清晰」，打开生词本</td><td>user_word 中 A 的 mastery=unknown、review_count+1；B 为 clear；生词本仅出现 A；做 3 次复习后 review_log 有 3 条记录</td></tr>
+          <tr><td>AC-07</td><td>组卷与自动判分</td><td>题库有 10 道单选，含标准答案</td><td>随机组 1 卷并提交答题卡，全部答对 7 题</td><td>score 按分值计算正确；正确率 70%；答错 3 题进入 wrong_book；重复提交同一试卷返回 422 code 42202</td></tr>
+          <tr><td>AC-08</td><td>交卷事务回滚</td><td>考试提交过程中人为模拟写错题表失败</td><td>提交答题卡</td><td>answer_record 无新增、试卷状态仍为「未提交」、接口返回 500 code 50001 且日志含 rid 与堆栈</td></tr>
+          <tr><td>AC-09</td><td>越权访问</td><td>用户 A 存在任务 T1，用户 B 已登录</td><td>用户 B 请求 GET /api/tasks/{T1}/</td><td>返回 403 code 40302；日志记录 WAS warn 级越权尝试；用户 A 数据不受影响</td></tr>
+          <tr><td>AC-10</td><td>每日打卡</td><td>今日尚未打卡</td><td>点击打卡两次</td><td>首次 201 生成 check_in；第二次 409 code 40904，库中当日仅 1 条记录；连续天数按 checkin_date 连续计算</td></tr>
+          <tr><td>AC-11</td><td>全局搜索</td><td>用户 A 与 B 各有含关键词「导数」的笔记</td><td>用户 A 搜索「导数」</td><td>仅返回 A 自己的笔记 / 任务 / 单词 / 课件；不出现 B 的数据；按模块分组并可筛选</td></tr>
+          <tr><td>AC-12</td><td>看板与报告导出一致性</td><td>本月有 5 条专注记录、3 条已完成任务</td><td>打开看板 → 导出当月 CSV → 导出当月 PDF</td><td>看板周 / 月时长与 CSV 数值一致；CSV 可被 Excel 正常打开、中文无乱码（UTF-8 BOM）；PDF 导出走 A4 专用打印版式，含标题、月份、图表与页眉页脚，另存后为可正常打开的 .pdf 文件</td></tr>
+          <tr><td>AC-13</td><td>状态码与日志链路</td><td>准备上述任意失败请求</td><td>检查接口响应头、响应体与 logs/app.log</td><td>响应含 X-Request-Id 与 request_id 字段；日志同 rid 一行可查；4xx 为 WARN、5xx 为 ERROR；前端 Toast 显示 rid 后 6 位</td></tr>
+          <tr><td>AC-14</td><td>主观题 AI 评阅与降级（二期）</td><td>试卷含 1 道简答题有参考答案；AI 适配层已配置（测试用 Mock 响应）</td><td>① 提交该卷 → ② 调用评阅 → ③ 断开 Mock 模拟超时后再评阅</td><td>① 客观题正常判分并落库；② <code>answer_record.ai_score</code> / <code>ai_feedback</code> 非空、<code>ai_call_log</code> 新增 1 条 success 且 <code>biz_type=essay_grade</code>、同 rid 可查；③ 返回 504 code 50401，试卷与作答不受影响，前端展示参考答案并允许自评，<code>ai_call_log</code> 记 timeout</td></tr>
+          <tr><td>AC-15</td><td>管理员上传公共内容与学生端可见（Q-09）</td><td>管理员账号已登录；学生账号存在「大二上」阶段</td><td>① 上传一份 .xlsx 词书（status=草稿）→ ② 上架 → ③ 学生打开「挑一本词书」→ ④ 下架 → ⑤ 学生刷新</td><td>① 写入 <code>word_book.owner_id=NULL</code>、<code>status=0</code>，学生端不可见；② 改 <code>status=1</code>；③ 学生端「公共词书」出现该书且可开始学习，尝试修改 / 删除返回 403 code 40302；④ 改 <code>status=2</code>；⑤ 学生端不再出现，已产生的 <code>user_word</code> 记录保留；<code>sys_log</code> 留有上传 / 上架 / 下架 3 条操作日志</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">AC-14 / AC-15 为二期验收项；一期先把 <code>ai_call_log</code> 表与公共内容字段（<code>owner_id</code>、<code>status</code>、<code>edu_level</code>）建好，并用 Django Admin 走通 Q-09 的上传 → 上架 → 学生端可见链路。</p>
+
+    <h3>4.4 E-R 图</h3>
+    <p>数据库按 7 个业务域（新增「AI 日志域」）组织，共 24 张表；下图为实体—联系概览（PK 主键、FK 外键，连线标注 1:N / 1:1 基数；<code>sys_log</code> 为独立审计表不绘出）。</p>
+    <div class="fig">
+      <svg viewBox="0 0 920 660" role="img" aria-label="E-R 图">
+        <defs>
+          <marker id="mer" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#94a3b8"/>
+          </marker>
+        </defs>
+        <!-- ===== relationships ===== -->
+        <!-- users -> user_setting -->
+        <line class="er-rel" x1="115" y1="112" x2="115" y2="138" marker-end="url(#mer)"/>
+        <text class="er-card" x="122" y="130">1:1</text>
+        <!-- users -> stage -->
+        <line class="er-rel" x1="210" y1="83" x2="232" y2="83" marker-end="url(#mer)"/>
+        <text class="er-card" x="213" y="76">1:N</text>
+        <!-- stage -> goal -->
+        <line class="er-rel" x1="331" y1="112" x2="331" y2="138" marker-end="url(#mer)"/>
+        <text class="er-card" x="338" y="130">1:1</text>
+        <!-- stage -> check_in -->
+        <path class="er-rel" d="M426 92 H440 V259 H428" marker-end="url(#mer)"/>
+        <text class="er-card" x="444" y="250">1:N</text>
+        <!-- stage -> course -->
+        <line class="er-rel" x1="426" y1="83" x2="448" y2="83" marker-end="url(#mer)"/>
+        <text class="er-card" x="429" y="76">1:N</text>
+        <!-- course -> schedule_item -->
+        <line class="er-rel" x1="547" y1="112" x2="547" y2="138" marker-end="url(#mer)"/>
+        <text class="er-card" x="554" y="130">1:N</text>
+        <!-- course -> resource (elbow) -->
+        <path class="er-rel" d="M642 76 H654 V259 H644" marker-end="url(#mer)"/>
+        <!-- course -> video_record -->
+        <path class="er-rel" d="M642 92 H666 V435 H644" marker-end="url(#mer)"/>
+        <!-- course -> question -->
+        <path class="er-rel" d="M642 106 H678 V523 H644" marker-end="url(#mer)"/>
+        <!-- resource -> resource_note -->
+        <line class="er-rel" x1="547" y1="288" x2="547" y2="314" marker-end="url(#mer)"/>
+        <text class="er-card" x="554" y="306">1:N</text>
+        <!-- course -> task (top route) -->
+        <path class="er-rel" d="M620 54 V36 H795 V50" marker-end="url(#mer)"/>
+        <text class="er-card" x="640" y="30">1:N</text>
+        <!-- task -> subtask -->
+        <line class="er-rel" x1="795" y1="112" x2="795" y2="138" marker-end="url(#mer)"/>
+        <text class="er-card" x="802" y="130">1:N</text>
+        <!-- task -> focus_session -->
+        <path class="er-rel" d="M890 83 H904 V259 H892" marker-end="url(#mer)"/>
+        <!-- paper -> paper_question -->
+        <line class="er-rel" x1="795" y1="376" x2="795" y2="402" marker-end="url(#mer)"/>
+        <text class="er-card" x="802" y="394">1:N</text>
+        <!-- question -> paper_question -->
+        <line class="er-rel" x1="642" y1="512" x2="698" y2="476" marker-end="url(#mer)"/>
+        <text class="er-card" x="648" y="486">1:N</text>
+        <!-- question -> answer_record -->
+        <line class="er-rel" x1="642" y1="532" x2="698" y2="523" marker-end="url(#mer)"/>
+        <!-- word_book -> word -->
+        <line class="er-rel" x1="115" y1="376" x2="115" y2="402" marker-end="url(#mer)"/>
+        <text class="er-card" x="122" y="394">1:N</text>
+        <!-- word -> user_word -->
+        <line class="er-rel" x1="115" y1="464" x2="115" y2="490" marker-end="url(#mer)"/>
+        <text class="er-card" x="122" y="482">1:N</text>
+        <!-- user_word -> review_log -->
+        <line class="er-rel" x1="115" y1="552" x2="115" y2="578" marker-end="url(#mer)"/>
+        <text class="er-card" x="122" y="570">1:N</text>
+
+        <!-- ===== entities col A ===== -->
+        <g>
+          <rect class="er er-u" x="20" y="54" width="190" height="58" rx="9"/>
+          <text class="er-name" x="32" y="76">users 用户</text>
+          <text class="er-attr" x="32" y="96">PK id · username · role · edu_level</text>
+        </g>
+        <g>
+          <rect class="er er-u" x="20" y="142" width="190" height="58" rx="9"/>
+          <text class="er-name" x="32" y="164">user_setting 设置</text>
+          <text class="er-attr" x="32" y="184">FK user_id · weekly_goal_min</text>
+        </g>
+        <g>
+          <rect class="er er-w" x="20" y="318" width="190" height="58" rx="9"/>
+          <text class="er-name" x="32" y="340">word_book 词书</text>
+          <text class="er-attr" x="32" y="360">FK owner_id · title · edu_level</text>
+        </g>
+        <g>
+          <rect class="er er-w" x="20" y="406" width="190" height="58" rx="9"/>
+          <text class="er-name" x="32" y="428">word 单词</text>
+          <text class="er-attr" x="32" y="448">FK book_id · spelling · meaning</text>
+        </g>
+        <g>
+          <rect class="er er-w" x="20" y="494" width="190" height="58" rx="9"/>
+          <text class="er-name" x="32" y="516">user_word 用户词汇</text>
+          <text class="er-attr" x="32" y="536">FK user_id · FK word_id · mastery</text>
+        </g>
+        <g>
+          <rect class="er er-w" x="20" y="582" width="190" height="58" rx="9"/>
+          <text class="er-name" x="32" y="604">review_log 复习记录</text>
+          <text class="er-attr" x="32" y="624">FK user_word_id · result</text>
+        </g>
+
+        <!-- ===== entities col B ===== -->
+        <g>
+          <rect class="er er-s" x="236" y="54" width="190" height="58" rx="9"/>
+          <text class="er-name" x="248" y="76">stage 学习阶段</text>
+          <text class="er-attr" x="248" y="96">FK user_id · grade · semester</text>
+        </g>
+        <g>
+          <rect class="er er-s" x="236" y="142" width="190" height="58" rx="9"/>
+          <text class="er-name" x="248" y="164">goal 阶段目标</text>
+          <text class="er-attr" x="248" y="184">FK stage_id · target_score</text>
+        </g>
+        <g>
+          <rect class="er er-s" x="236" y="230" width="190" height="58" rx="9"/>
+          <text class="er-name" x="248" y="252">check_in 打卡</text>
+          <text class="er-attr" x="248" y="272">FK user_id · checkin_date</text>
+        </g>
+        <g>
+          <rect class="er er-u" x="236" y="318" width="190" height="58" rx="9"/>
+          <text class="er-name" x="248" y="340">ai_call_log AI 日志</text>
+          <text class="er-attr" x="248" y="360">FK user_id · biz_type · status</text>
+        </g>
+
+        <!-- ===== entities col C ===== -->
+        <g>
+          <rect class="er er-c" x="452" y="54" width="190" height="58" rx="9"/>
+          <text class="er-name" x="464" y="76">course 课程</text>
+          <text class="er-attr" x="464" y="96">FK stage_id · name · teacher</text>
+        </g>
+        <g>
+          <rect class="er er-c" x="452" y="142" width="190" height="58" rx="9"/>
+          <text class="er-name" x="464" y="164">schedule_item 课表条目</text>
+          <text class="er-attr" x="464" y="184">FK course_id · weekday · start</text>
+        </g>
+        <g>
+          <rect class="er er-c" x="452" y="230" width="190" height="58" rx="9"/>
+          <text class="er-name" x="464" y="252">resource 教学资源</text>
+          <text class="er-attr" x="464" y="272">FK course_id · title · file_path</text>
+        </g>
+        <g>
+          <rect class="er er-c" x="452" y="318" width="190" height="58" rx="9"/>
+          <text class="er-name" x="464" y="340">resource_note 课件批注</text>
+          <text class="er-attr" x="464" y="360">FK resource_id · page_no</text>
+        </g>
+        <g>
+          <rect class="er er-c" x="452" y="406" width="190" height="58" rx="9"/>
+          <text class="er-name" x="464" y="428">video_record 网课收藏</text>
+          <text class="er-attr" x="464" y="448">FK course_id · url · progress</text>
+        </g>
+        <g>
+          <rect class="er er-c" x="452" y="494" width="190" height="58" rx="9"/>
+          <text class="er-name" x="464" y="516">question 题目</text>
+          <text class="er-attr" x="464" y="536">FK course_id · type · answer</text>
+        </g>
+
+        <!-- ===== entities col D ===== -->
+        <g>
+          <rect class="er er-k" x="700" y="54" width="190" height="58" rx="9"/>
+          <text class="er-name" x="712" y="76">task 任务</text>
+          <text class="er-attr" x="712" y="96">FK user_id · FK course_id · due</text>
+        </g>
+        <g>
+          <rect class="er er-k" x="700" y="142" width="190" height="58" rx="9"/>
+          <text class="er-name" x="712" y="164">subtask 子任务</text>
+          <text class="er-attr" x="712" y="184">FK task_id · is_done</text>
+        </g>
+        <g>
+          <rect class="er er-k" x="700" y="230" width="190" height="58" rx="9"/>
+          <text class="er-name" x="712" y="252">focus_session 专注</text>
+          <text class="er-attr" x="712" y="272">FK task_id · duration_min</text>
+        </g>
+        <g>
+          <rect class="er er-p" x="700" y="318" width="190" height="58" rx="9"/>
+          <text class="er-name" x="712" y="340">paper 试卷</text>
+          <text class="er-attr" x="712" y="360">FK user_id · FK stage_id · status</text>
+        </g>
+        <g>
+          <rect class="er er-p" x="700" y="406" width="190" height="58" rx="9"/>
+          <text class="er-name" x="712" y="428">paper_question 卷题</text>
+          <text class="er-attr" x="712" y="448">FK paper_id · FK question_id</text>
+        </g>
+        <g>
+          <rect class="er er-p" x="700" y="494" width="190" height="58" rx="9"/>
+          <text class="er-name" x="712" y="516">answer_record 作答</text>
+          <text class="er-attr" x="712" y="536">FK paper_id · FK question_id</text>
+        </g>
+        <g>
+          <rect class="er er-p" x="700" y="582" width="190" height="58" rx="9"/>
+          <text class="er-name" x="712" y="604">wrong_book 错题本</text>
+          <text class="er-attr" x="712" y="624">FK user_id · FK question_id</text>
+        </g>
+      </svg>
+      <div class="legend">
+        <span><i style="background:#6d28d9"></i>用户域</span>
+        <span><i style="background:#0369a1"></i>阶段域</span>
+        <span><i style="background:#2563eb"></i>课程域</span>
+        <span><i style="background:#0f766e"></i>计划域</span>
+        <span><i style="background:#b45309"></i>词汇域</span>
+        <span><i style="background:#be123c"></i>测评域</span>
+      </div>
+      <div class="figcap">图 4-4　学程 StudyPath E-R 图（实体—联系概览，23 个实体框 + 独立审计表 sys_log = 24 张表）。为保持图面清晰，各业务表指向 users 的 <code>user_id</code> 外键未逐一连线，均为 1:N 归属关系；<code>ai_call_log</code> 同时带 <code>stage_id</code>（可空）用于按阶段统计 AI 用量；<code>word_book / question / resource</code> 的 <code>owner_id</code> 可空：NULL 表示管理员上架的公共内容，非空表示学生自建内容。</div>
+    </div>
+
+    <h4>核心联系与基数</h4>
+    <div class="tw">
+      <table class="mini">
+        <thead><tr><th style="width:32%">联系</th><th style="width:70px" class="c">基数</th><th style="width:24%">外键位置</th><th>业务约束</th></tr></thead>
+        <tbody>
+          <tr><td>用户 — 学习设置</td><td class="c">1:1</td><td>user_setting.user_id（UNIQUE）</td><td>注册时自动创建默认设置</td></tr>
+          <tr><td>用户 — 学习阶段</td><td class="c">1:N</td><td>stage.user_id</td><td>同一用户同一 grade + semester 唯一</td></tr>
+          <tr><td>学习阶段 — 阶段目标</td><td class="c">1:1</td><td>goal.stage_id（UNIQUE）</td><td>归档阶段只读</td></tr>
+          <tr><td>用户 — 打卡</td><td class="c">1:N</td><td>check_in.user_id</td><td>(user_id, checkin_date) 唯一</td></tr>
+          <tr><td>学习阶段 — 课程</td><td class="c">1:N</td><td>course.stage_id</td><td>课程随阶段归档</td></tr>
+          <tr><td>课程 — 课表条目 / 资料 / 网课 / 题目</td><td class="c">1:N</td><td>各表 course_id</td><td>删除课程时级联（或限制删除）</td></tr>
+          <tr><td>教学资源 — 课件批注</td><td class="c">1:N</td><td>resource_note.resource_id</td><td>随资源删除级联删除</td></tr>
+          <tr><td>词书 — 单词</td><td class="c">1:N</td><td>word.book_id</td><td>自建词书归属 owner_id</td></tr>
+          <tr><td>用户 — 单词（学习记录）</td><td class="c">M:N</td><td>user_word(user_id, word_id)</td><td>(user_id, word_id) 唯一；含 mastery</td></tr>
+          <tr><td>用户词汇 — 复习记录</td><td class="c">1:N</td><td>review_log.user_word_id</td><td>追加写，不覆盖历史</td></tr>
+          <tr><td>用户 — 任务 / 专注</td><td class="c">1:N</td><td>task.user_id、focus_session.user_id</td><td>任务按 stage 隔离；专注关联 task 可空</td></tr>
+          <tr><td>任务 — 子任务</td><td class="c">1:N</td><td>subtask.task_id</td><td>级联删除</td></tr>
+          <tr><td>用户 — 试卷</td><td class="c">1:N</td><td>paper.user_id</td><td>按 stage 隔离；status 控制不可重复提交</td></tr>
+          <tr><td>试卷 — 题目</td><td class="c">M:N</td><td>paper_question(paper_id, question_id)</td><td>联合唯一；记录顺序与单题分值</td></tr>
+          <tr><td>用户 — 错题</td><td class="c">1:N</td><td>wrong_book(user_id, question_id)</td><td>联合唯一；累计 wrong_count</td></tr>
+          <tr><td>用户 / 阶段 — AI 调用日志</td><td class="c">1:N</td><td>ai_call_log.user_id / stage_id（可空）</td><td>只追加不修改；按天限额统计与按月归档</td></tr>
+          <tr><td>管理员 — 公共内容</td><td class="c">1:N</td><td>word_book / question / resource 的 owner_id 为空 + created_by</td><td>owner_id IS NULL 且 status=1 才对学生可见；学生不可改公共内容</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>4.5 数据库表与索引设计</h3>
+    <h4>（1）表清单（24 张，InnoDB / utf8mb4）</h4>
+    <p class="small muted">公共内容统一定义：<code>owner_id IS NULL</code> 表示管理员上传的公共内容，<code>created_by</code> 记录上传管理员；<code>status</code>：0 草稿 / 1 已上架 / 2 已下架。学生端可见条件为 <code>(owner_id IS NULL AND status=1 AND edu_level=当前学段) OR owner_id=当前用户</code>。</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th style="width:130px">表名</th><th style="width:150px">中文名</th><th style="width:130px">预估行量级</th><th style="width:28%">索引与约束（PK / UNIQUE / INDEX）</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>users</code></td><td>用户表</td><td>千级</td><td>PK id；UNIQUE uk_username(username)；idx_role(role)</td><td>username、password_hash、nickname、role、edu_level、is_active</td></tr>
+          <tr><td><code>user_setting</code></td><td>用户设置</td><td>千级</td><td>PK id；UNIQUE uk_user(user_id)</td><td>weekly_goal_min、remind_time、notify_enabled</td></tr>
+          <tr><td><code>stage</code></td><td>学习阶段</td><td>万级</td><td>PK id；UNIQUE uk_user_grade_sem(user_id, grade, semester)；idx_user_current(user_id, is_current)</td><td>edu_level、name、start_date、end_date、status、is_current</td></tr>
+          <tr><td><code>goal</code></td><td>阶段目标</td><td>万级</td><td>PK id；UNIQUE uk_stage(stage_id)</td><td>target_score、weekly_minutes、vocab_goal</td></tr>
+          <tr><td><code>check_in</code></td><td>打卡记录</td><td>十万级</td><td>PK id；UNIQUE uk_user_date(user_id, checkin_date)；idx_user_stage(user_id, stage_id, checkin_date)</td><td>minutes_snapshot</td></tr>
+          <tr><td><code>course</code></td><td>课程</td><td>万级</td><td>PK id；idx_stage(stage_id)；idx_stage_name(stage_id, name)</td><td>teacher、credit、color、progress</td></tr>
+          <tr><td><code>schedule_item</code></td><td>课表条目</td><td>十万级</td><td>PK id；idx_course_week(course_id, weekday, start_time)；idx_course_weekrange(course_id, week_start, week_end)</td><td>weekday、start_time、end_time、weeks、location</td></tr>
+          <tr><td><code>resource</code></td><td>教学资源</td><td>十万级</td><td>PK id；idx_course_created(course_id, created_at)；idx_course_type(course_id, file_type)；idx_owner_status(owner_id, status, edu_level)</td><td>title、file_type、file_path、file_size；owner_id（NULL=公共资料）、category、edu_level、status、created_by</td></tr>
+          <tr><td><code>resource_note</code></td><td>课件批注</td><td>十万级</td><td>PK id；idx_res_page(resource_id, page_no)</td><td>content、is_key、created_at</td></tr>
+          <tr><td><code>video_record</code></td><td>网课收藏</td><td>十万级</td><td>PK id；idx_course(course_id)；idx_user_stage(user_id, stage_id)</td><td>user_id、stage_id、course_id、title、url、platform、progress、remark；duration_min、cover_url（三期视频基本信息，可空）</td></tr>
+          <tr><td><code>word_book</code></td><td>词书</td><td>百级</td><td>PK id；idx_owner_status(owner_id, status, edu_level)；idx_created_by(created_by)</td><td>title、description、source（builtin/public/custom）、owner_id（NULL=公共）、edu_level、status、created_by</td></tr>
+          <tr><td><code>word</code></td><td>单词</td><td>十万级</td><td>PK id；idx_book(book_id)；idx_book_spelling(book_id, spelling)</td><td>spelling、phonetic、meaning、example</td></tr>
+          <tr><td><code>user_word</code></td><td>用户词汇</td><td>百万级</td><td>PK id；UNIQUE uk_user_word(user_id, word_id)；idx_user_mastery_review(user_id, mastery, next_review_at)；idx_user_book(user_id, word_id)</td><td>mastery、review_count、correct_count、next_review_at、last_review_at</td></tr>
+          <tr><td><code>review_log</code></td><td>复习记录</td><td>百万级</td><td>PK id；idx_uw_time(user_word_id, reviewed_at)；idx_user_time(user_id, reviewed_at)</td><td>result（correct/wrong）、mode（card/spell/game）</td></tr>
+          <tr><td><code>task</code></td><td>任务</td><td>百万级</td><td>PK id；idx_user_stage_status_due(user_id, stage_id, status, due_date)；idx_user_stage_course(user_id, stage_id, course_id)；idx_due(user_id, due_date)</td><td>title、priority、due_date、status、completed_at</td></tr>
+          <tr><td><code>subtask</code></td><td>子任务</td><td>百万级</td><td>PK id；idx_task(task_id, sort_no)</td><td>title、is_done</td></tr>
+          <tr><td><code>focus_session</code></td><td>专注记录</td><td>百万级</td><td>PK id；idx_user_start(user_id, start_time)；idx_task(task_id)；idx_user_stage_start(user_id, stage_id, start_time)</td><td>start_time、end_time、duration_min、status</td></tr>
+          <tr><td><code>question</code></td><td>题目</td><td>十万级</td><td>PK id；idx_course_chapter(course_id, chapter, difficulty)；idx_course_type(course_id, qtype)；idx_owner_status(owner_id, status, edu_level)</td><td>qtype、stem、options(JSON)、answer、analysis、difficulty；owner_id（NULL=公共题库）、edu_level、status</td></tr>
+          <tr><td><code>paper</code></td><td>试卷</td><td>十万级</td><td>PK id；idx_user_stage_status(user_id, stage_id, status)；idx_user_created(user_id, created_at)</td><td>title、total_score、score、status、submitted_at</td></tr>
+          <tr><td><code>paper_question</code></td><td>试卷题目</td><td>百万级</td><td>PK id；UNIQUE uk_paper_question(paper_id, question_id)；idx_paper_no(paper_id, sort_no)</td><td>score、sort_no</td></tr>
+          <tr><td><code>answer_record</code></td><td>作答记录</td><td>百万级</td><td>PK id；UNIQUE uk_paper_question_answer(paper_id, question_id)；idx_user_created(user_id, created_at)</td><td>user_answer、is_correct、score_got、answered_at</td></tr>
+          <tr><td><code>wrong_book</code></td><td>错题本</td><td>十万级</td><td>PK id；UNIQUE uk_user_question(user_id, question_id)；idx_user_count(user_id, wrong_count)</td><td>wrong_count、last_wrong_at、is_mastered</td></tr>
+          <tr><td><code>sys_log</code></td><td>操作审计日志</td><td>百万级（按月归档）</td><td>PK id；idx_request_id(request_id)；idx_user_time(user_id, created_at)；idx_action_time(action, created_at)</td><td>action、target_type、target_id、ip、request_id、detail</td></tr>
+          <tr><td><code>ai_call_log</code></td><td>AI 调用日志</td><td>百万级（按月归档）</td><td>PK id；idx_user_biz_status_time(user_id, biz_type, status, created_at)；idx_request_id(request_id)；idx_stage_time(stage_id, created_at)</td><td>user_id、stage_id（可空）、biz_type（explain/qa/essay_grade）、model、prompt_tokens、completion_tokens、latency_ms、status（success/timeout/error/limited）、error_code、request_id、created_at；<b>只追加，不存完整 prompt 正文</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4>（2）索引设计原则</h4>
+    <div class="grid g2">
+      <div class="card">
+        <h4>① 组合索引与最左前缀</h4>
+        <p>高频查询统一以 <code>user_id</code> 开头（数据隔离），再接 <code>stage_id</code>、状态字段与排序字段。例如任务列表 <code>WHERE user_id=? AND stage_id=? AND status=? ORDER BY due_date</code> 对应组合索引 <code>(user_id, stage_id, status, due_date)</code>，一次索引扫描同时完成过滤与排序，避免 filesort。</p>
+      </div>
+      <div class="card">
+        <h4>② 覆盖索引与避免回表</h4>
+        <p>列表接口只查列表展示字段时，让次级索引覆盖所需列（如在 <code>idx_user_stage_status_due</code> 中已含 status、due_date，仅需回表取 title）。计数类查询（今日待办数、连续打卡）直接走窄索引完成，不产生回表；详情查询才按主键回表一次。</p>
+      </div>
+      <div class="card">
+        <h4>③ 唯一约束即索引</h4>
+        <p>业务唯一性交给数据库兜底：<code>(user_id, checkin_date)</code>、<code>(user_id, word_id)</code>、<code>(paper_id, question_id)</code>、<code>(user_id, grade, semester)</code>，既防并发重复写入，也让幂等查询走 const / ref 级别。</p>
+      </div>
+      <div class="card">
+        <h4>④ 不过度索引（空间与写成本）</h4>
+        <p>每张表索引控制在 3~4 个以内：单索引约占「键长 × 行数 × 1.2」字节，百万行表一个 30 字节组合索引约 36MB，5 个约 180MB；索引越多，插入更新越慢。低选择性字段（如 is_done 布尔、性别）不单独建索引，只作为组合索引后缀。</p>
+      </div>
+    </div>
+
+    <h4>（3）关键查询与 EXPLAIN 预期</h4>
+    <div class="tw">
+      <table>
+        <thead><tr><th style="width:140px">场景</th><th style="width:27%">查询模式（示意）</th><th style="width:22%">命中索引</th><th style="width:120px">期望 type</th><th>优化要点</th></tr></thead>
+        <tbody>
+          <tr><td>登录查用户</td><td><code>WHERE username=?</code></td><td><code>uk_username</code></td><td><span class="pill ok">const</span></td><td>唯一索引等值，一次定位</td></tr>
+          <tr><td>今日待办列表</td><td><code>WHERE user_id=? AND stage_id=? AND status=0 ORDER BY due_date LIMIT 20</code></td><td><code>idx_user_stage_status_due</code></td><td><span class="pill ok">ref</span></td><td>最左前缀命中，Extra 应为 Using index condition；无 Using filesort</td></tr>
+          <tr><td>待复习单词</td><td><code>WHERE user_id=? AND mastery IN ('unknown','fuzzy') AND next_review_at&lt;=NOW()</code></td><td><code>idx_user_mastery_review</code></td><td><span class="pill ok">range</span></td><td>IN 拆分为两条 range 合并；只取 word_id 时可 Using index</td></tr>
+          <tr><td>生词本</td><td><code>WHERE user_id=? AND mastery='unknown'</code></td><td><code>idx_user_mastery_review</code></td><td><span class="pill ok">ref</span></td><td>高选择性等值 + 覆盖排序字段</td></tr>
+          <tr><td>某课表条目</td><td><code>WHERE course_id=? ORDER BY weekday, start_time</code></td><td><code>idx_course_week</code></td><td><span class="pill ok">ref</span></td><td>索引顺序与排序一致，免排序</td></tr>
+          <tr><td>提交判分取题</td><td><code>SELECT … FROM paper_question pq JOIN question q ON … WHERE pq.paper_id=?</code></td><td><code>idx_paper_no</code> + PK</td><td><span class="pill ok">ref / eq_ref</span></td><td>先取卷题再按主键 eq_ref 关联题目，小结果集驱动</td></tr>
+          <tr><td>看板月度时长</td><td><code>WHERE user_id=? AND stage_id=? AND start_time&gt;=? GROUP BY DATE(start_time)</code></td><td><code>idx_user_stage_start</code></td><td><span class="pill ok">range</span></td><td>范围扫描 + 仅取 duration_min（可做覆盖索引 (user_id, stage_id, start_time, duration_min)）</td></tr>
+          <tr><td>连续打卡</td><td><code>WHERE user_id=? ORDER BY checkin_date DESC LIMIT 60</code></td><td><code>idx_user_stage</code> 或 <code>uk_user_date</code></td><td><span class="pill ok">ref</span></td><td>倒序取近 60 条在内存计算连续，避免全表</td></tr>
+          <tr><td>全局搜索</td><td><code>WHERE user_id=? AND (title LIKE 'kw%' OR content LIKE 'kw%')</code></td><td>前缀可走索引；<code>%kw%</code> 不可</td><td><span class="pill warnp">range / ALL（小表）</span></td><td>一期限定当前用户 + 模块 + 结果上限 50；二期引入 MySQL FULLTEXT ngram 或先缩小时间范围</td></tr>
+          <tr><td>日志按 rid 查</td><td><code>WHERE request_id=?</code></td><td><code>idx_request_id</code></td><td><span class="pill ok">ref</span></td><td>排障查询秒级定位</td></tr>
+          <tr><td>公共词书 / 公共题库列表</td><td><code>WHERE owner_id IS NULL AND status=1 AND edu_level='college'</code></td><td><code>idx_owner_status</code>（最左 owner_id，IS NULL 可走索引）</td><td><span class="pill ok">ref</span></td><td>索引列顺序 (owner_id, status, edu_level)：等值三列全命中；公共内容行数少，可接受小范围扫描；「我的词书」用 <code>WHERE owner_id=?</code> 同样命中</td></tr>
+          <tr><td>今日 AI 已用次数</td><td><code>SELECT COUNT(*) FROM ai_call_log WHERE user_id=? AND biz_type=? AND status='success' AND created_at&gt;=? </code></td><td><code>idx_user_biz_status_time</code></td><td><span class="pill ok">range</span></td><td>四列等值 / 范围全命中，仅扫索引不读取宽行；<code>Using index</code> 即可完成计数（覆盖索引）</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <b class="t">EXPLAIN 关注指标（答辩演示要点）</b>
+      ① <code>type</code>：目标为 const &gt; eq_ref &gt; ref &gt; range，尽量避免 ALL；小表（如 word_book 百行）出现 index / ALL 可接受，但需在报告中说明。<br>
+      ② <code>key</code> / <code>key_len</code>：确认真正命中组合索引且使用了预期的前缀列。<br>
+      ③ <code>Extra</code>：出现 <b>Using filesort</b>、<b>Using temporary</b> 要优先优化（调整索引列顺序）；出现 <b>Using index</b> 代表覆盖索引、无需回表。<br>
+      ④ <code>rows</code> / <code>filtered</code>：评估扫描行数与过滤比例，用来判断索引选择性。
+    </div>
+
+    <h4>（4）深分页、大表与统计成本</h4>
+    <ul>
+      <li><b>深分页</b>：列表统一 <code>LIMIT offset, size</code>，当 offset 过大（如 &gt; 5000）时改为游标分页（<code>WHERE id &lt; last_id ORDER BY id DESC LIMIT size</code>），避免「扫描后丢弃」。</li>
+      <li><b>大表增长</b>：<code>user_word</code>、<code>task</code>、<code>review_log</code>、<code>ai_call_log</code> 是增长最快的四张表。课设阶段量级可控，设计上预留按月归档 review_log / ai_call_log / sys_log 的方案（<code>created_at</code> 索引 + 归档脚本 + 归档表命名 <code>*_202612</code>）。</li>
+      <li><b>看板不要实时大聚合</b>：一期直接 SQL 聚合（单用户数据量小）；若二期后数据量变大，可加 <code>daily_stat(user_id, stat_date, focus_min, task_done, words_learned)</code> 汇总表，由打卡 / 结束专注时增量更新，看板只查汇总表——这也是典型的「读多写少用冗余汇总」权衡，可作为报告加分点说明。</li>
+      <li><b>外键与级联</b>：阶段归档后禁止修改（应用层校验 + 状态字段）；删除课程时对其下属课表、资源、题目做级联删除或限制删除，需在报告里明确选择（建议课程、资料用级联，题目用 <code>SET NULL</code> 或限制，避免误删历史错题关联）。</li>
+    </ul>
+
+    <h3>4.6 异常检测与监控</h3>
+    <p>异常检测覆盖「请求层 → 业务层 → 数据层 → 运行环境」四层，检测到异常后统一走日志、告警与用户提示三条路径。</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th style="width:120px">异常分类</th><th style="width:22%">典型场景</th><th style="width:26%">检测方式</th><th style="width:150px">处理动作</th><th style="width:70px">级别</th></tr></thead>
+        <tbody>
+          <tr><td>参数异常</td><td>必填缺失、日期非法、分页越界</td><td>DRF Serializer 校验 + 自定义校验器</td><td>400 / 40001，返回字段级错误</td><td><span class="pill ph1">WARN</span></td></tr>
+          <tr><td>认证异常</td><td>无令牌、令牌过期、密码错误</td><td>JWT 认证类；登录失败计数</td><td>401 + 统一提示；同 IP 失败 &gt; 10 次/10 分钟 → 429</td><td><span class="pill ph1">WARN</span></td></tr>
+          <tr><td>越权异常</td><td>访问他人任务 / 试卷 / 阶段</td><td>归属校验函数 <code>get_owned_object()</code></td><td>403 / 40302 + 记日志（含 uid 与目标 id）</td><td><span class="pill warnp">WARN 重点</span></td></tr>
+          <tr><td>业务冲突</td><td>课表时间重叠、重复打卡、重复交卷</td><td>Service 层前置校验 + 数据库唯一约束兜底</td><td>409 / 422 + 明确提示冲突对象</td><td><span class="pill ph1">WARN</span></td></tr>
+          <tr><td>数据库异常</td><td>唯一约束冲突、连接中断、锁等待超时</td><td>ORM 捕获 IntegrityError / OperationalError</td><td>50001 / 50301 + <code>logger.exception</code> + 事务回滚</td><td><span class="pill p0">ERROR</span></td></tr>
+          <tr><td>未捕获异常</td><td>空指针、类型错误等代码缺陷</td><td>全局 exception handler 兜底</td><td>50002，不暴露堆栈，日志带完整 traceback 与 rid</td><td><span class="pill p0">ERROR</span></td></tr>
+          <tr><td>慢请求 / 慢查询</td><td>看板大聚合、搜索、导出</td><td>中间件耗时 &gt; 1000ms 打点；MySQL slow_query_log，long_query_time=0.5s</td><td>WARN 记录 path、耗时、SQL；超过 3s 视为严重</td><td><span class="pill ph1">WARN</span></td></tr>
+          <tr><td>文件异常</td><td>超大文件、可执行文件、路径穿越</td><td>扩展名 + MIME 白名单、大小限制、保存文件重命名为 UUID</td><td>41301 / 41501；非法名拒绝并记录来源 IP</td><td><span class="pill ph1">WARN</span></td></tr>
+          <tr><td>数据一致性</td><td>孤儿专注记录、打卡重复、得分越界、阶段归档后仍有写入</td><td>每日定时对账脚本（Django command）：按外键 / 约束逐项校验</td><td>生成对账报告；可自动修复的（如 status 不一致）自动修复并记录</td><td><span class="pill ph1">WARN</span></td></tr>
+          <tr><td>环境健康</td><td>MySQL 不可达、磁盘空间不足、静态文件缺失</td><td><code>/api/health</code>：SELECT 1、磁盘使用率、media 目录可写性</td><td>返回 503 / 50301；连续 3 次失败触发告警</td><td><span class="pill p0">ERROR</span></td></tr>
+          <tr><td>前端异常</td><td>接口 5xx、页面脚本报错</td><td>Axios 拦截器 + Vue errorHandler（二期上报日志接口）</td><td>Toast 提示 + 展示 request_id 后 6 位</td><td><span class="pill ph1">WARN</span></td></tr>
+          <tr><td>AI 服务异常（二期）</td><td>模型未配置、调用超时、上游 4xx/5xx、内容审核拦截、超出限额</td><td>AI 适配层：连接超时 5s / 读超时 30s，失败重试 1 次；调用前按 <code>ai_call_log</code> 校验当日额度；响应结构校验失败视为上游错误</td><td>返回 50302 / 50401 / 50201 / 42902；写 <code>ai_call_log</code>（status、error_code、latency_ms）并记 WARN；业务侧降级（评阅→自评、答疑/讲解→提示稍后再试）</td><td><span class="pill ph1">WARN</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4>告警阈值与巡检</h4>
+    <div class="tw">
+      <table class="mini">
+        <thead><tr><th style="width:30%">监控项</th><th style="width:22%">阈值</th><th style="width:18%">检测频率</th><th>通知 / 处置</th></tr></thead>
+        <tbody>
+          <tr><td>5xx 错误率</td><td>&gt; 1%（5 分钟窗口）</td><td>每 5 分钟</td><td>立即排查 logs/error.log 最新 traceback</td></tr>
+          <tr><td>单请求慢请求</td><td>&gt; 1000ms</td><td>实时（中间件）</td><td>WARN 记日志；定位慢 SQL 并加索引或缓存</td></tr>
+          <tr><td>MySQL 慢查询</td><td>&gt; 0.5s</td><td>实时（慢日志）</td><td>每周 Review，EXPLAIN 分析</td></tr>
+          <tr><td>登录失败次数</td><td>&gt; 10 次 / 10 分钟 / IP</td><td>实时</td><td>429 限流，记录异常 IP</td></tr>
+          <tr><td>磁盘使用率</td><td>&gt; 85%</td><td>每 10 分钟</td><td>清理过期导出文件、归档日志、扩容</td></tr>
+          <tr><td>每日 ERROR 日志条数</td><td>&gt; 50 条 / 天</td><td>每日收工检查</td><td>次日优先复盘</td></tr>
+          <tr><td>数据对账差异</td><td>存在任意一条异常记录</td><td>每日凌晨</td><td>输出对账报告并逐条修复</td></tr>
+          <tr><td>AI 调用失败率（二期）</td><td>&gt; 20%（1 小时窗口）或连续 5 次超时</td><td>每小时</td><td>检查模型服务状态与密钥额度；必要时临时关闭 AI 开关（降级，不影响其他功能）</td></tr>
+          <tr><td>AI 单用户日调用量（二期）</td><td>&gt; 每日限额（默认 30 次）</td><td>实时（调用前校验）</td><td>返回 42902 并提示剩余额度重置时间；监控异常高频账号</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout warn">
+      <b class="t">课设落地方式（不引入重型组件）</b>
+      课设不强制上 ELK / Prometheus，用「Python logging + 按天轮转文件 + 每日对账命令 + /api/health」即可满足要求；报告里可以把上述表格作为「可观测性设计」说明，并注明后续可平滑接入日志采集与告警平台。
+    </div>
+  </section>
+
+  <!-- ================= 5 架构设计 ================= -->
+  <section class="sec" id="s5">
+    <h2><span class="num">5</span>架构设计</h2>
+    <p class="lead">总体架构、技术栈职责、后端分层、接口规范、安全设计与部署运行方式。</p>
+
+    <h3>5.1 总体架构图</h3>
+    <div class="fig">
+      <svg viewBox="0 0 940 640" role="img" aria-label="系统总体架构图">
+        <defs>
+          <marker id="marw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L10 10 z" fill="#475569"/>
+          </marker>
+        </defs>
+
+        <!-- Layer 1 -->
+        <rect class="sv-layer" x="16" y="16" width="908" height="100" rx="14"/>
+        <text class="sv-lt" x="32" y="38">表现层 · 浏览器（Vue 3 + Vite）</text>
+        <rect class="sv-bx" x="44" y="50" width="208" height="52" rx="10"/>
+        <text class="sv-t2" x="148" y="68">学生端 SPA</text>
+        <text class="sv-ts" x="148" y="86">课表 · 计划 · 评估 · 看板</text>
+        <rect class="sv-bx" x="272" y="50" width="196" height="52" rx="10"/>
+        <text class="sv-t2" x="370" y="68">管理端 SPA</text>
+        <text class="sv-ts" x="370" y="86">用户 / 内容 / 日志（三期）</text>
+        <rect class="sv-bx" x="488" y="50" width="212" height="52" rx="10"/>
+        <text class="sv-t2" x="594" y="68">公共能力</text>
+        <text class="sv-ts" x="594" y="86">Axios 拦截 · 统一错误提示 · ECharts</text>
+        <rect class="sv-bx" x="720" y="50" width="180" height="52" rx="10"/>
+        <text class="sv-t2" x="810" y="68">浏览器能力</text>
+        <text class="sv-ts" x="810" y="86">Notification · 本地计时</text>
+
+        <!-- Layer 2 -->
+        <rect class="sv-layer" x="16" y="128" width="908" height="72" rx="14"/>
+        <text class="sv-lt" x="32" y="150">接入层</text>
+        <rect class="sv-bx" x="44" y="158" width="856" height="32" rx="9"/>
+        <text class="sv-t2" x="472" y="174">Nginx · 静态资源托管 · /api 反向代理 · HTTPS · 基础限流</text>
+
+        <!-- Layer 3 -->
+        <rect class="sv-layer" x="16" y="214" width="908" height="248" rx="14"/>
+        <text class="sv-lt" x="32" y="236">应用层 · Django + Django REST Framework</text>
+        <rect class="sv-bx" x="40" y="256" width="186" height="50" rx="10"/>
+        <text class="sv-t2" x="133" y="274">认证与权限</text>
+        <text class="sv-ts" x="133" y="291">JWT · 角色 · 数据归属</text>
+        <rect class="sv-bx" x="40" y="316" width="186" height="46" rx="10"/>
+        <text class="sv-t2" x="133" y="334">中间件</text>
+        <text class="sv-ts" x="133" y="351">Request-ID · 访问日志</text>
+        <rect class="sv-bx" x="40" y="372" width="186" height="54" rx="10"/>
+        <text class="sv-t2" x="133" y="391">统一异常处理</text>
+        <text class="sv-ts" x="133" y="409">BusinessException → JSON</text>
+
+        <rect class="sv-bx" x="246" y="256" width="420" height="116" rx="10"/>
+        <text class="sv-lt" x="262" y="276">业务模块 apps（View / Serializer / Service）</text>
+        <text class="sv-l" x="262" y="302">users · stages · courses · tasks · vocab · exams · analytics</text>
+        <text class="sv-l" x="262" y="324">规则：归属校验、阶段状态校验、组卷与判分、复习优先级</text>
+        <text class="sv-l" x="262" y="346">看板聚合 · 全局搜索 · 报告导出（CSV / PDF）· AI 适配层（二期）</text>
+        <text class="sv-l" x="262" y="362" fill="#94a3b8">— 业务逻辑集中在此层，视图只做参数收发</text>
+
+        <rect class="sv-bx" x="246" y="388" width="420" height="44" rx="10"/>
+        <text class="sv-t2" x="456" y="410">数据访问层 · Django ORM / transaction.atomic 事务</text>
+
+        <rect class="sv-bx" x="686" y="256" width="214" height="48" rx="10"/>
+        <text class="sv-t2" x="793" y="274">统计与报告</text>
+        <text class="sv-ts" x="793" y="291">聚合查询 · CSV / PDF 导出</text>
+        <rect class="sv-bx" x="686" y="316" width="214" height="46" rx="10"/>
+        <text class="sv-t2" x="793" y="334">定时任务</text>
+        <text class="sv-ts" x="793" y="351">对账 · 归档 · 备份提醒</text>
+        <rect class="sv-bx" x="686" y="372" width="214" height="54" rx="10"/>
+        <text class="sv-t2" x="793" y="391">日志 Logger</text>
+        <text class="sv-ts" x="793" y="409">JSON 行日志 · 分级 · 轮转</text>
+
+        <!-- Layer 4 -->
+        <rect class="sv-layer" x="16" y="486" width="908" height="118" rx="14"/>
+        <text class="sv-lt" x="32" y="510">数据层</text>
+        <rect class="sv-bx" x="48" y="522" width="230" height="64" rx="10"/>
+        <text class="sv-t2" x="163" y="546">MySQL 8.0</text>
+        <text class="sv-ts" x="163" y="566">业务库 studypath · 24 张表 · InnoDB</text>
+        <rect class="sv-bx" x="298" y="522" width="220" height="64" rx="10"/>
+        <text class="sv-t2" x="408" y="546">本地文件存储</text>
+        <text class="sv-ts" x="408" y="566">media/ 课件 · 头像 · 导出文件</text>
+        <rect class="sv-bx" x="538" y="522" width="160" height="64" rx="10"/>
+        <text class="sv-t2" x="618" y="546">Redis（可选）</text>
+        <text class="sv-ts" x="618" y="566">看板缓存（二期）</text>
+        <rect class="sv-bx" x="718" y="522" width="170" height="64" rx="10"/>
+        <text class="sv-t2" x="803" y="546">备份</text>
+        <text class="sv-ts" x="803" y="566">mysqldump 每日 02:00</text>
+
+        <!-- arrows -->
+        <line class="sv-ln" x1="470" y1="116" x2="470" y2="126" marker-end="url(#marw)"/>
+        <text class="sv-lb" x="480" y="125">HTTP · JSON</text>
+        <line class="sv-ln" x1="470" y1="200" x2="470" y2="212" marker-end="url(#marw)"/>
+        <text class="sv-lb" x="480" y="211">WSGI</text>
+        <line class="sv-ln" x1="470" y1="462" x2="470" y2="484" marker-end="url(#marw)"/>
+        <text class="sv-lb" x="480" y="478">SQL · ORM</text>
+      </svg>
+      <div class="figcap">图 5-1　学程 StudyPath 总体架构图（四层：表现层 / 接入层 / 应用层 / 数据层）</div>
+    </div>
+
+    <h3>5.2 技术栈与组件职责</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th style="width:130px">组件</th><th style="width:190px">技术选型</th><th>在系统中的职责</th></tr></thead>
+        <tbody>
+          <tr><td>前端</td><td>Vue 3 + Vite + Vue Router + Pinia</td><td>页面路由、阶段与登录态全局状态、组件复用（表格 / 表单 / 弹窗）</td></tr>
+          <tr><td>UI 与图表</td><td>Element Plus + ECharts</td><td>后台式交互组件；看板的柱状 / 折线 / 饼图 / 进度环</td></tr>
+          <tr><td>HTTP 客户端</td><td>Axios（请求 / 响应拦截器）</td><td>注入令牌、统一解包 <code>code/data/message</code>、401 跳登录、5xx Toast 带 rid</td></tr>
+          <tr><td>Web 服务器</td><td>Nginx</td><td>托管 dist 静态资源；反向代理 <code>/api/</code> 与 <code>/media/</code>；HTTPS；大文件上传限速 / 限大小</td></tr>
+          <tr><td>应用服务器</td><td>Gunicorn（gevent 或 sync+线程）</td><td>运行 Django WSGI 进程，超时与日志输出</td></tr>
+          <tr><td>后端框架</td><td>Django 4 + DRF + SimpleJWT</td><td>ORM、迁移、认证、序列化、分页、统一异常钩子</td></tr>
+          <tr><td>数据库</td><td>MySQL 8.0 InnoDB</td><td>业务持久化、事务、外键、组合索引、慢查询日志</td></tr>
+          <tr><td>文件与导出</td><td>本地 <code>media/</code>；CSV 用标准库；PDF 用前端 A4 打印样式</td><td>课件存储与预览；报告导出不引入重型依赖</td></tr>
+          <tr><td>AI 适配层（二期）</td><td>应用层 <code>apps/ai</code>：<code>client.py</code> 用 httpx 调兼容 OpenAI 协议的服务，<code>prompts.py</code> 存三类业务模板，<code>quota.py</code> 做每日限额</td><td>统一超时（连接 5s / 读取 30s）、重试 1 次、异常映射为 50201 / 50401 / 42902 / 50302；密钥只读环境变量，前端不接触模型服务</td></tr>
+          <tr><td>可选缓存</td><td>Redis（二期后若看板变慢再加）</td><td>缓存高频看板聚合结果，键含 user_id + stage_id + 日期</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>5.3 后端分层与工程目录</h3>
+    <p>按「模块（域）内聚」拆 Django app，公共能力集中在 <code>apps/common</code>。请求链路：<code>URL → View（参数收发）→ Serializer（校验）→ Service（业务规则 / 事务）→ ORM（数据）</code>；异常统一由自定义 handler 捕获输出。</p>
+    <div class="code">studypath-server/
+├─ config/                      <span class="cm"># 项目配置：settings(dev/prod)、urls、wsgi</span>
+├─ apps/
+│  ├─ common/                   <span class="cm"># 公共能力</span>
+│  │  ├─ exceptions.py          <span class="cm"># BusinessException 及子类</span>
+│  │  ├─ handler.py             <span class="cm"># DRF 自定义 exception_handler</span>
+│  │  ├─ middleware.py          <span class="cm"># RequestIdMiddleware / 访问日志</span>
+│  │  ├─ response.py            <span class="cm"># envelope(code, message, data, rid)</span>
+│  │  ├─ permissions.py         <span class="cm"># IsAdminRole / IsOwner 等</span>
+│  │  └─ pagination.py          <span class="cm"># 统一分页结构 {count, results, page, page_size}</span>
+│  ├─ users/                    <span class="cm"># 账号、名片、设置、登录日志</span>
+│  ├─ stages/                   <span class="cm"># 阶段、目标、打卡、继承模板</span>
+│  ├─ courses/                  <span class="cm"># 课程、课表条目、资料（含公共资料）、批注、网课收藏</span>
+│  ├─ tasks/                    <span class="cm"># 任务、子任务、专注记录</span>
+│  ├─ vocab/                    <span class="cm"># 词书（公共 / 自建 / 内置）、单词、用户词汇、复习记录</span>
+│  ├─ exams/                    <span class="cm"># 题库（公共 / 自建）、试卷、组卷、提交判分、错题本</span>
+│  ├─ ai/                       <span class="cm"># AI 适配层：client / prompts / quota / 调用日志（二期）</span>
+│  └─ analytics/                <span class="cm"># 看板聚合、全局搜索、报告导出（CSV / PDF）、对账命令</span>
+├─ logs/                        <span class="cm"># app.log / error.log（按天轮转）</span>
+├─ media/                       <span class="cm"># resources/ avatars/ exports/</span>
+├─ requirements.txt
+└─ manage.py</div>
+
+    <h3>5.4 接口设计规范</h3>
+    <ul>
+      <li><b>风格</b>：RESTful，统一前缀 <code>/api/v1/</code>；资源名用复数；动作型接口用「子资源 + 动词」或简短 action 路径（如 <code>/stages/{id}/activate</code>）。</li>
+      <li><b>响应</b>：统一信封（见 3.5），分页列表 <code>data = { total, page, page_size, items }</code>；错误一律非 2xx + 对应业务码。</li>
+      <li><b>参数</b>：月份、日期统一 <code>YYYY-MM-DD</code> / <code>YYYY-MM</code>；时间戳 ISO 8601 带时区；ID 为整数。</li>
+      <li><b>鉴权</b>：<code>Authorization: Bearer &lt;token&gt;</code>；访问令牌 2 小时、刷新令牌 7 天。</li>
+    </ul>
+    <div class="tw">
+      <table>
+        <thead><tr><th style="width:78px">方法</th><th style="width:260px">路径</th><th style="width:32%">说明</th><th>典型状态码 / 业务码</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/api/v1/auth/register</code></td><td>注册（自动创建 user_setting）</td><td>201 · 40901</td></tr>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/api/v1/auth/login</code></td><td>登录，返回 token 与 user</td><td>200 · 40103 / 42901</td></tr>
+          <tr><td><span class="pill ph2">GET</span></td><td><code>/api/v1/users/me</code></td><td>当前用户资料与设置</td><td>200 · 40101</td></tr>
+          <tr><td><span class="pill ph2">GET / POST</span></td><td><code>/api/v1/stages</code></td><td>阶段列表 / 新建阶段</td><td>201 · 40903</td></tr>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/api/v1/stages/{id}/activate</code></td><td>切换当前阶段（其余置非当前）</td><td>200 · 40302 / 40401</td></tr>
+          <tr><td><span class="pill ph2">PUT</span></td><td><code>/api/v1/stages/{id}/goal</code></td><td>设置 / 更新阶段目标</td><td>200 · 42201（归档后不可改）</td></tr>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/api/v1/checkins</code></td><td>今日打卡（幂等）</td><td>201 · 40904</td></tr>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/api/v1/schedules</code></td><td>新增课表条目（冲突检测）</td><td>201 · 40902</td></tr>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/api/v1/resources</code></td><td>上传课件（multipart）</td><td>201 · 41301 / 41501</td></tr>
+          <tr><td><span class="pill ph2">GET / POST</span></td><td><code>/api/v1/tasks</code></td><td>任务列表（?status=&amp;course_id=） / 新建</td><td>200 · 40101</td></tr>
+          <tr><td><span class="pill ph1">PATCH</span></td><td><code>/api/v1/tasks/{id}/toggle</code></td><td>完成 / 取消完成</td><td>200 · 40302 / 40401</td></tr>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/api/v1/focus-sessions</code></td><td>开始专注；完成时 PATCH <code>/{id}/finish</code></td><td>201 / 200</td></tr>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/api/v1/words/{id}/review</code></td><td>提交掌握度 / 拼写作答，写 user_word + review_log</td><td>200 · 40401</td></tr>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/api/v1/papers/{id}/submit</code></td><td>交卷判分（事务）</td><td>200 · 42202 / 42203 / 50001</td></tr>
+          <tr><td><span class="pill ph2">GET</span></td><td><code>/api/v1/analytics/overview</code></td><td>看板概览（按当前阶段聚合）</td><td>200</td></tr>
+          <tr><td><span class="pill ph2">GET</span></td><td><code>/api/v1/search?q=&amp;module=</code></td><td>全局搜索（仅本人数据）</td><td>200</td></tr>
+          <tr><td><span class="pill ph2">GET</span></td><td><code>/api/v1/reports/export?month=&amp;format=csv</code></td><td>导出月度学习报告（CSV attachment）</td><td>200（attachment）</td></tr>
+          <tr><td><span class="pill ph2">GET</span></td><td><code>/api/v1/reports/print?month=</code></td><td>报告打印页数据（前端 A4 版式 → 另存为 PDF）</td><td>200</td></tr>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/api/v1/ai/explain</code></td><td>AI 讲课件：<code>{resource_id, page_no, mode: explain/translate/summary, text?}</code></td><td>200 · 42902 / 50302 / 50401 / 50201（二期）</td></tr>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/api/v1/ai/qa</code></td><td>AI 答疑：<code>{question_id, answer_record_id?, messages[]}</code> 多轮</td><td>200 · 42902 / 50401（二期）</td></tr>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/api/v1/ai/essay-grade</code></td><td>主观题评阅：<code>{answer_record_id}</code>，回写 ai_score / ai_feedback</td><td>200 · 50201 / 50401（二期）</td></tr>
+          <tr><td><span class="pill ph3">POST</span></td><td><code>/api/v1/admin/contents</code></td><td>管理员上传词书 / 题库 / 公共资料并设置 status（三期自研页；一期用 <code>/admin/</code>）</td><td>201 · 40301 / 41301 / 41501</td></tr>
+          <tr><td><span class="pill ph2">GET</span></td><td><code>/api/health</code></td><td>健康检查：DB、磁盘、media 可写</td><td>200 · 50301</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>5.5 安全设计</h3>
+    <div class="tw">
+      <table class="mini">
+        <thead><tr><th style="width:150px">风险点</th><th>防护措施</th></tr></thead>
+        <tbody>
+          <tr><td>密码泄露</td><td>bcrypt 加盐哈希存储，不存明文；接口与日志均不返回 / 记录密码</td></tr>
+          <tr><td>SQL 注入</td><td>全部使用 ORM 参数化查询；少量原生 SQL（聚合 / 对账）必须占位符传参，禁止字符串拼接</td></tr>
+          <tr><td>越权访问</td><td>三层校验（认证 / 角色 / 数据归属）；列表强制 user_id + stage_id 过滤；详情先查归属</td></tr>
+          <tr><td>上传文件风险</td><td>扩展名 + MIME 白名单；单文件大小限制；保存文件用 UUID 重命名并去除原始路径；禁止目录执行</td></tr>
+          <tr><td>令牌安全</td><td>短有效期 + 刷新令牌；前端存储策略（内存 / localStorage）说明；退出登录加入黑名单（可选）</td></tr>
+          <tr><td>暴力破解</td><td>登录失败计数（缓存或 sys_log），超阈值 429；统一错误文案不暴露账号是否存在</td></tr>
+          <tr><td>敏感信息暴露</td><td>生产环境关闭 DEBUG；异常响应不返回堆栈，仅返回业务码 + request_id</td></tr>
+          <tr><td>XSS / CSRF</td><td>Vue 默认转义；课件批注等富文本场景禁止 v-html 直接渲染；JWT 放 Header，天然规避 CSRF</td></tr>
+          <tr><td>AI 密钥与调用（二期）</td><td>API Key 仅存服务端环境变量（不入库、不下发前端、不写日志）；模型调用只走服务端代理；输入限长（题干/文本 ≤ 4000 字）并做敏感词过滤；AI 输出以纯文本渲染（<code>white-space: pre-wrap</code>，禁止 v-html）；<code>ai_call_log</code> 只存 token 数与耗时等摘要，不存完整对话正文</td></tr>
+          <tr><td>公共内容与上传（三期页面）</td><td>仅 admin 可上传 / 上下架；上传文件类型白名单 + 大小限制；先存草稿再上架，下架即时对学生不可见；公共内容对学生只读，复制到个人空间才可编辑；操作写 <code>sys_log</code>（含操作人与目标 id）</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>5.6 部署与运行</h3>
+    <ul>
+      <li><b>开发环境</b>：前端 <code>npm run dev</code>（Vite 代理 <code>/api</code> → <code>127.0.0.1:8000</code>）；后端 <code>python manage.py runserver</code>；数据库本机 MySQL 8，迁移命令 <code>python manage.py migrate</code>，种子数据 <code>python manage.py seed_base</code>（管理员账号、2 本内置词书、示例题库、示例公共资料，均为 <code>owner_id=NULL, status=1</code>）。</li>
+      <li><b>环境变量（二期 AI）</b>：<code>AI_ENABLED</code>、<code>AI_BASE_URL</code>、<code>AI_API_KEY</code>、<code>AI_MODEL</code>、<code>AI_TIMEOUT=30</code>、<code>AI_DAILY_QUOTA=30</code>；<code>AI_ENABLED=false</code> 或缺少 Key 时 AI 接口返回 50302，前端隐藏 AI 入口，其余功能不受影响；<code>.env</code> 不提交版本库。</li>
+      <li><b>生产环境（单机 / 轻量云）</b>：Nginx 托管 <code>frontend/dist</code> 并反代 <code>/api/</code> 与 <code>/media/</code>；Gunicorn 3 个 worker；MySQL 独立进程；每日 02:00 <code>mysqldump</code> 备份到 <code>backups/</code> 保留 7 天；日志按天轮转。</li>
+      <li><b>启动检查</b>：<code>GET /api/health</code> 返回 <code>{db: true, media_writable: true, disk_usage: 0.4}</code>；前端首页可访问、登录可用即视为部署成功。</li>
+    </ul>
+  </section>
+
+  <!-- ================= 6 非功能需求 ================= -->
+  <section class="sec" id="s6">
+    <h2><span class="num">6</span>非功能需求</h2>
+    <p class="lead">性能、可用性、兼容性与可维护性目标；按课设真实规模设定，不追求虚高的指标。</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th style="width:110px">类别</th><th style="width:34%">指标 / 要求</th><th>验证方式</th></tr></thead>
+        <tbody>
+          <tr><td><b>性能</b></td><td>普通接口 P95 &lt; 500ms；看板聚合 &lt; 1s（单用户单阶段数据规模）；首屏可交互 &lt; 2.5s（本地网络 / 云服务器）；AI 接口不套用 500ms：首字返回 &lt; 3s、完整回答 &lt; 20s（流式）</td><td>浏览器 Network 面板 + 中间件耗时日志 + EXPLAIN；AI 耗时取自 <code>ai_call_log.latency_ms</code></td></tr>
+          <tr><td><b>AI 可用性（二期）</b></td><td>AI 故障不拖垮主流程：交卷、任务、背词、看板均可独立工作；AI 超时自动降级（评阅→自评、答疑 →提示稍后再试），并记录失败日志</td><td>关闭 AI 开关 / 模拟超时后回归主流程（AC-14）</td></tr>
+          <tr><td><b>并发</b></td><td>支撑 50 并发在线（课设答辩 / 演示规模），无请求报错</td><td>wrk / ab 或 JMeter 简单压测</td></tr>
+          <tr><td><b>可用性</b></td><td>核心鉴权链路（注册、登录、阶段、任务、打卡、看板）无 P0 缺陷；失败请求均有明确提示与 request_id</td><td>按 4.3 验收表逐条回归</td></tr>
+          <tr><td><b>兼容性</b></td><td>Chrome / Edge 最近两个大版本；桌面 1280px 以上最佳，1024px 可用；不使用仅 Safari 支持的 API</td><td>多浏览器手工走查</td></tr>
+          <tr><td><b>可维护性</b></td><td>后端按域拆 app、异常与响应集中管理；数据库迁移纳入版本管理；关键逻辑有中文注释；接口有文档（Swagger / Apifox 或 README）</td><td>代码走查 + 文档检查</td></tr>
+          <tr><td><b>可测试性</b></td><td>后端核心 Service 提供单元测试（判分、冲突检测、连续打卡）；验收场景可脚本化复现</td><td>pytest / Django test 覆盖率报告（可选）</td></tr>
+          <tr><td><b>数据安全</b></td><td>每日自动备份；备份文件保留 7 天；恢复流程有演练脚本；上传文件与数据库分目录存放</td><td>模拟恢复演练</td></tr>
+          <tr><td><b>可扩展性</b></td><td>学段（edu_level）字段预留；新业务域按 app 独立扩展；报告导出与通知机制可后续替换为异步任务</td><td>设计评审</td></tr>
+          <tr><td><b>日志与可观测</b></td><td>4xx 记 WARN、5xx 记 ERROR；日志字段齐全（ts、level、rid、uid、path、status、code、ms）；慢请求单独打点</td><td>抽查 logs/app.log 与 error.log</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= 7 计划与风险 ================= -->
+  <section class="sec" id="s7">
+    <h2><span class="num">7</span>实施计划与风险</h2>
+    <p class="lead">按 7 周（含答辩准备）安排，每周都有可演示的增量。</p>
+
+    <h3>7.1 里程碑计划</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th style="width:70px">周次</th><th style="width:190px">阶段主题</th><th>主要交付</th><th style="width:150px">完成标志</th></tr></thead>
+        <tbody>
+          <tr><td>W1</td><td>需求确认与数据库设计</td><td>本文档（V1.1）定稿；E-R 图；24 张表 DDL 与迁移（含 <code>ai_call_log</code> 与公共内容字段）；种子数据脚本</td><td>数据库可在本地建起来，ER 图定稿，公共词书可查</td></tr>
+          <tr><td>W2</td><td>后端骨架与公共能力</td><td>Django 工程、统一响应体、异常处理器、Request-ID、日志、鉴权与角色</td><td>登录 / 注册 / 权限 / 状态码用 Postman 可复现</td></tr>
+          <tr><td>W3</td><td>我的档案 + 随堂教室</td><td>阶段切换、目标、打卡、课表录入与冲突检测、资料上传与 PDF 预览</td><td>阶段隔离可演示；冲突返回 40902</td></tr>
+          <tr><td>W4</td><td>今日计划 + 前端框架</td><td>Vue 工程、布局与路由、任务 CRUD、专注计时与记录、专注统计</td><td>任务 + 专注主流程前后端打通</td></tr>
+          <tr><td>W5</td><td>学测评估（核心难点）</td><td>词书 / 单词 / 掌握度 / 生词本；题库 / 组卷 / 交卷判分事务 / 错题本</td><td>答题提交事务与回滚测试通过</td></tr>
+          <tr><td>W6</td><td>成长足迹 + 一期收口</td><td>看板聚合、基础搜索、报告 CSV 导出、Django Admin 公共内容上传链路、全链路验收回归、索引与 EXPLAIN 整理</td><td>按 4.3 验收表一期项（P0）全部通过；AC-15 走通</td></tr>
+          <tr><td>W7</td><td>二期完善（含 AI 三项）与答辩准备</td><td>AI 适配层 + <code>ai_call_log</code> + M2-08 / M4-15 / M4-14；抽做二期完善项（Excel 导入、批注、对比、通知、PDF 导出）；报告撰写、演示脚本、预演</td><td>答辩可 10 分钟演示完整闭环，AI 三项现场或录屏可演示</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>7.2 风险与应对</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th style="width:170px">风险</th><th style="width:70px" class="c">可能性</th><th style="width:70px" class="c">影响</th><th>应对措施</th></tr></thead>
+        <tbody>
+          <tr><td>功能范围过大，一期做不完</td><td class="c">高</td><td class="c">高</td><td>严格执行 P0 / P1 / P2 与期次；W1–W6 只做一期，二期项（含 AI）W7 集中做；不做半成品；三期全部可砍</td></tr>
+          <tr><td>AI 接口不稳定 / 超时 / 被限流（二期）</td><td class="c">高</td><td class="c">中</td><td>适配层统一超时 30s + 重试 1 次 + 降级（评阅→自评、答疑/讲解→提示稍后再试）；答辩前录屏备份；支持一键切换备用模型或 Mock 模式</td></tr>
+          <tr><td>AI 密钥泄露与调用成本失控（二期）</td><td class="c">低</td><td class="c">中</td><td>Key 仅环境变量、不写日志不入库；前端不直连模型；每日每用户限额 30 次 + 输入长度上限；<code>ai_call_log</code> 监控用量，超阈值自动关闭 AI 开关</td></tr>
+          <tr><td>管理员误传公共内容，学生端立刻可见</td><td class="c">中</td><td class="c">中</td><td>上传先落草稿（status=0），上架需二次确认；支持一键下架（status=2），下架即时不可见；所有上传 / 上下架写 sys_log，可追溯</td></tr>
+          <tr><td>Excel 导入解析格式混乱</td><td class="c">中</td><td class="c">中</td><td>提供固定模板 + 模板版本号；逐行校验返回失败明细；导入整体放二期</td></tr>
+          <tr><td>PPT / Word 在线预览实现成本高</td><td class="c">中</td><td class="c">中</td><td>一期只做 PDF / 图片预览，其余提供下载；不引入 LibreOffice 转码</td></tr>
+          <tr><td>时区与日期边界问题（打卡、连续天数、周统计）</td><td class="c">中</td><td class="c">中</td><td>统一 Asia/Shanghai；日期字段用 DATE；周从周一开始；为「连续打卡」「周统计」写单元测试</td></tr>
+          <tr><td>答辩时数据量小、无法体现索引价值</td><td class="c">中</td><td class="c">低</td><td>准备数据生成脚本（10 万级任务 / 50 万级 user_word），现场 EXPLAIN 对比加索引前后</td></tr>
+          <tr><td>多人协作接口约定不一致</td><td class="c">中</td><td class="c">中</td><td>先定统一响应体与状态码表；接口文档先行；字段命名 snake_case 统一</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= 8 决策记录 ================= -->
+  <section class="sec" id="s8">
+    <h2><span class="num">8</span>决策记录（原待定事项 · 已定稿）</h2>
+    <p class="lead">功能大纲与需求评审中识别的 9 项取舍已于 2026-12-27 全部定稿，如下为最终结论与落点期次；后续如需变更须登记进修订记录。</p>
+
+    <div class="grid g3" style="margin-top:12px">
+      <div class="card" style="border-top:4px solid #2563eb">
+        <h4><span class="pill ph1">一期</span> 基本功能全部落地</h4>
+        <p class="small">五大模块 P0 闭环；内置 2 本词书、示例题库、示例公共资料随 <code>seed_base</code> 入库；管理员用 Django Admin 上传词书 / 题库 / 公共资料并上架，学生端只读可见；统一异常、状态码与日志。<b>一期不接 AI，但建好预留表与字段。</b></p>
+      </div>
+      <div class="card" style="border-top:4px solid #0d9488">
+        <h4><span class="pill ph2">二期</span> AI 助学 + 完善项</h4>
+        <p class="small"><b>AI 接入为二期必做</b>：M2-08 讲课件（解释 / 翻译 / 总结）、M4-15 题目答疑、M4-14 主观题 AI 评阅，配套适配层、每日限额、降级与 <code>ai_call_log</code>；另含 CSV + PDF 报告导出（必做）、Excel 导入、批注、对比、通知等。</p>
+      </div>
+      <div class="card" style="border-top:4px solid #6d28d9">
+        <h4><span class="pill ph3">三期</span> 后台页面与网课收藏</h4>
+        <p class="small">管理后台独立页面（入口在「我的档案」）：用户管理、词书 / 题库 / 公共资料上传与上下架、日志审计；<b>网课收藏（M2-07）及视频基本信息展示</b>；PPT / Word 转 PDF 预览（可选）、备份演练、多学段。</p>
+      </div>
+    </div>
+
+    <h3>8.1 九项决策一览</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th style="width:56px">编号</th><th style="width:180px">决策事项</th><th style="width:26%">可选方案</th><th>最终结论（定稿）</th><th style="width:110px">落点期次</th></tr></thead>
+        <tbody>
+          <tr><td>Q-01</td><td>词书与题库从哪来？接入网络词库还是本地导入？</td><td>A. 调用第三方词库 / 题库 API；B. 内置 JSON / Excel 导入 + 管理员维护</td><td><b>选 B，先做内置</b>：一期随种子脚本内置 2 本词书（如四级核心词、考研基础词）+ 示例题库；管理员可手动上传词书 / 题库并上架；不接第三方 API，避免外网依赖、费用与版权问题</td><td><span class="pill ph1">一期</span> 内置与 Admin 上传<br><span class="pill ph3">三期</span> 自研上传页</td></tr>
+          <tr><td>Q-02</td><td>判分与主观题是否接入 AI？</td><td>A. 接大模型自动批改；B. 规则判分 + 主观题自评</td><td><b>接 AI，放二期，且为必做</b>：一期客观题规则判分、主观题仅保存作答；二期做 M4-14 主观题 AI 评阅、M4-15 题目答疑、M2-08 课件讲解；语音助手、整卷作业自动批改、AI 自动出题组卷不做</td><td><span class="pill ph1">一期</span> 规则判分<br><span class="pill ph2">二期</span> AI 三项</td></tr>
+          <tr><td>Q-03</td><td>账号是否覆盖高中生 / 初中生？</td><td>A. 仅大学生；B. 多学段（edu_level）</td><td><b>一期只做大学生</b>，<code>users / stage</code> 与公共内容字段预留 <code>edu_level</code>，权限模型不变；多学段内容扩展放三期说明</td><td><span class="pill ph1">一期</span></td></tr>
+          <tr><td>Q-04</td><td>PPT / Word 课件如何在线预览？</td><td>A. 只支持 PDF / 图片预览，其他格式下载；B. 服务端转 PDF</td><td><b>选 A</b>：一期 PDF / 图片在线预览，PPT / Word 提供下载；服务端转 PDF 留三期可选项（需转码组件，风险高）。<b>注意：学习报告导出 PDF 是另一项必做能力（见 Q-08），不受本项影响</b></td><td><span class="pill ph1">一期</span> 预览<br><span class="pill ph3">三期</span> 转码（可选）</td></tr>
+          <tr><td>Q-05</td><td>文件存储用本地还是对象存储？</td><td>A. 本地 media/；B. 云对象存储</td><td><b>选 A</b>：课设单机部署足够；课件 / 头像 / 导出文件统一走 <code>media/</code>，封装 storage 接口，未来可替换对象存储</td><td><span class="pill ph1">一期</span></td></tr>
+          <tr><td>Q-06</td><td>管理后台是否单独做？</td><td>A. 独立后台页面；B. 只在「我的档案」内嵌管理员入口；C. 不做</td><td><b>选 B</b>：不单独设一级模块，管理员登录后在「我的档案」看到专属入口；页面放<b>三期</b>（用户管理、词书 / 题库 / 公共资料上传上下架、日志审计）；一期上传能力先用 Django Admin 承接，不等三期</td><td><span class="pill ph3">三期</span> 自研页<br><span class="pill ph1">一期</span> Django Admin 过渡</td></tr>
+          <tr><td>Q-07</td><td>网课链接是否需要抓取视频标题 / 时长？</td><td>A. 粘贴链接后自动抓取；B. 手动填写标题与平台</td><td><b>选 B，且整体顺延三期</b>：以手动填写标题 / 平台 / 时长为主，不做爬虫；三期支持在收藏卡片展示视频基本信息（标题、平台、时长、封面），公开 oEmbed 接口仅作可选增强，失败则回落手动信息</td><td><span class="pill ph3">三期</span></td></tr>
+          <tr><td>Q-08</td><td>学习报告 PDF 如何生成？</td><td>A. 前端打印 / 浏览器「另存为 PDF」；B. 后端 reportlab 生成</td><td><b>选 A（CSV 仍由后端导出），但 PDF 导出必须真正实现</b>：二期交付独立「导出 PDF」按钮 + A4 专用打印样式（首页标题、月份、图表、页眉页脚、分页控制），点击即进入打印预览并另存为 <code>.pdf</code>；若需服务端直出文件，reportlab 作为不改期次的增强备选</td><td><span class="pill ph2">二期</span> 必做</td></tr>
+          <tr><td>Q-09</td><td>管理员能否手动上传词书 / 相关资料，学生端能否看到？</td><td>A. 仅开发随包内置，管理员不可上传；B. 管理员上传 → 上架 → 学生端可见；C. 管理员上传仅内部可见</td><td><b>选 B，可以上传且一期即可用</b>：管理员在 Django Admin（三期换自研页）上传词书（Excel / JSON）、题库（Excel）、公共资料（PDF / 图片 / 文档），落库时 <code>owner_id=NULL</code>、<code>created_by=管理员</code>、<code>status=0（草稿）</code>；置为上架 <code>status=1</code> 后学生端对应公共区只读可见并可开始学习；下架 <code>status=2</code> 即隐藏，已产生的个人学习记录保留；学生不可修改公共内容，可复制到自己的词书 / 题库；上传 / 上下架写 <code>sys_log</code></td><td><span class="pill ph1">一期</span> Admin 可用<br><span class="pill ph3">三期</span> 自研页与审核流</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>8.2 Q-09 落地口径：管理员上传 → 学生端可见</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th style="width:110px">内容类型</th><th style="width:26%">管理员上传（Django Admin / 三期自研页）</th><th style="width:22%">落库字段</th><th>学生端可见位置与权限</th></tr></thead>
+        <tbody>
+          <tr><td><b>词书</b></td><td>Excel / JSON 模板：书名、描述、学段、单词（拼写、音标、释义、例句）</td><td><code>word_book</code>（owner_id NULL、source=public、status、edu_level、created_by）+ <code>word</code></td><td>「学测评估 → 挑一本词书」公共词书区：列表 / 详情只读，可开始学习并写入本人 <code>user_word</code>、<code>review_log</code>；不可改词书与单词</td></tr>
+          <tr><td><b>题库</b></td><td>Excel 模板：题型、题干、选项、答案、解析、章节、难度</td><td><code>question</code>（owner_id NULL、status、edu_level、created_by）</td><td>「整理我的题库」公共题库只读浏览；「拼一份练习卷」可从公共题库抽题（抽入本人试卷后独立存在）</td></tr>
+          <tr><td><b>公共资料</b></td><td>PDF / 图片 / Word 文档 + 分类（如四级资料、高数例题）+ 学段</td><td><code>resource</code>（owner_id NULL、course_id NULL、category、status、edu_level）</td><td>「随堂教室 → 公共资料区」：按分类 / 学段筛选，在线预览（PDF / 图片）或下载；不可删除，可收藏到自己的课程资料下</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <b class="t">统一可见性条件（一句话给开发）</b>
+      学生端读取公共内容时统一走 <code>Q(owner_id__isnull=True, status=1, edu_level=user.edu_level) | Q(owner_id=user)</code>；管理员端可看全部状态并执行上架 / 下架；任何学生请求修改或删除公共内容一律返回 <code>403 / 40302</code>。
+    </div>
+
+    <div class="callout ok">
+      <b class="t">下一步建议</b>
+      ① 以 V1.1 为准冻结需求；② 依据 4.5 表清单落地 24 张表 DDL 与迁移脚本（W1 首要任务，<code>ai_call_log</code> 与公共内容字段一期就建好）；③ 先写 <code>apps/common</code>（响应信封、异常、Request-ID、日志）与 <code>users</code>，跑通「登录 → 带令牌请求 → 401 / 403 异常 → 日志带 rid」；④ 用 <code>seed_base</code> + Django Admin 跑通 AC-15（上传 → 上架 → 学生端可见 → 下架隐藏）；⑤ 二期集中做 AI 适配层与三项 AI 功能，按 AC-14 验证超时降级。
+    </div>
+  </section>
+
+  <div class="footer">
+    <span>学程 StudyPath · 需求规格说明书 V1.1 · 2026-12-27</span>
+    <span>数据库课程设计 · Vue 3 + Django + MySQL 8</span>
+  </div>
+
+</div>
+</main>
+
+<button id="toTop" title="回到顶部">↑</button>
+
+<script>
+(function(){
+  var links = Array.prototype.slice.call(document.querySelectorAll('.side nav a'));
+  var items = links.map(function(a){
+    var el = document.querySelector(a.getAttribute('href'));
+    return el ? { a: a, el: el } : null;
+  }).filter(Boolean);
+
+  function update(){
+    var y = window.pageYOffset + 150;
+    var cur = items[0];
+    for (var i = 0; i < items.length; i++){
+      var top = items[i].el.getBoundingClientRect().top + window.pageYOffset;
+      if (top <= y) cur = items[i];
+    }
+    links.forEach(function(a){ a.classList.remove('active'); });
+    if (cur) cur.a.classList.add('active');
+  }
+
+  var ticking = false;
+  window.addEventListener('scroll', function(){
+    if (!ticking){
+      ticking = true;
+      window.requestAnimationFrame(function(){ update(); ticking = false; });
+    }
+  }, { passive: true });
+  window.addEventListener('resize', update);
+  update();
+
+  var btn = document.getElementById('menuBtn');
+  btn.addEventListener('click', function(){ document.body.classList.toggle('nav-open'); });
+  links.forEach(function(a){
+    a.addEventListener('click', function(){ document.body.classList.remove('nav-open'); });
+  });
+
+  document.getElementById('toTop').addEventListener('click', function(){
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+})();
+</script>
+</body>
+</html>
