@@ -3,7 +3,7 @@
 """安装团队协作 Git 钩子。
 
 默认安装 pre-push：拦截任何向远程 main / master 的推送（含删除 main），
-并对不符合 feat/<用户名> 规范的远程分支给出警告。
+并对不符合 feat/<用途或用户名> 规范的远程分支给出警告。
 
 用法：
   python install_hooks.py            # 安装到当前仓库

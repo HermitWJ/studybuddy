@@ -38,7 +38,7 @@ $ python skills/team-git-commit/scripts/team_submit.py set-user xiaomei
 >
 > 你现在在 `main` 上，还没有自己的分支。
 >
-> 团队规定每人一条 `feat/xiaomei` 分支：各改各的互不干扰，`main` 是大家共用的稳定线，只接受评审过的合并 —— 这样你写坏了也只影响自己那条线。
+> 我们用 `feat/` 功能分支开发（比如按功能叫 `feat/login`，或按人叫 `feat/xiaomei`，不强制等于用户名）：各改各的互不干扰，`main` 是大家共用的稳定线，只接受评审过的合并 —— 这样你写坏了也只影响自己那条线。
 >
 > 要帮你新建 `feat/xiaomei` 吗？还是你想用已有的某条分支？
 
@@ -46,9 +46,10 @@ $ python skills/team-git-commit/scripts/team_submit.py set-user xiaomei
 
 ```text
 $ python skills/team-git-commit/scripts/team_submit.py check
-[OK  ] 团队用户名：xiaomei  ->  目标分支：feat/xiaomei
+[INFO] 默认用户名片段：xiaomei（非强制，分支名可用功能用途）
+[OK  ] 分支规范：feat/<用途或用户名>  ->  目标分支：feat/xiaomei
 [OK  ] 远程引用已更新
-[WARN] 当前在受保护分支 main 上，提交前需切到 feat/xiaomei
+[WARN] 当前在受保护分支 main 上，提交前需切到 feat/* 功能分支（如 feat/xiaomei）
 [INFO] 相对 origin/main：领先 0 个提交，落后 0 个提交
 [OK  ] 工作区干净
 ```
@@ -254,9 +255,9 @@ $ python skills/team-git-commit/scripts/install_hooks.py
 ```text
 $ git push origin main
 [team-git-commit] 已阻止：禁止推送到远程分支 main
-[team-git-commit] 所有改动必须提交到你自己的分支：feat/<用户名>，例如 feat/HermitWJ
+[team-git-commit] 所有改动必须提交到功能分支：feat/<用途或用户名>，例如 feat/studypath-backend
 [team-git-commit] 正确做法：
-[team-git-commit]   git checkout -b feat/<用户名> origin/main
+[team-git-commit]   git checkout -b feat/<用途或用户名> origin/main
 [team-git-commit]   python skills/team-git-commit/scripts/team_submit.py submit -m "说明"
 [team-git-commit]   -> 然后在 GitHub 上发起 Pull Request 合入 main
 

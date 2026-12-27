@@ -4,7 +4,7 @@
 #
 # 规则：
 #   1) 绝对禁止向远程 main / master 推送（含通过删除引用的方式）；
-#   2) 远程分支名不是 feat/<用户名> 时给出警告。
+#   2) 远程分支名不是 feat/<用途或用户名> 时给出警告。
 # ---------------------------------------------------------------------------
 
 status=0
@@ -14,9 +14,9 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         refs/heads/main | refs/heads/master)
             echo "" >&2
             echo "[team-git-commit] 已阻止：禁止推送到远程分支 ${remote_ref#refs/heads/}" >&2
-            echo "[team-git-commit] 所有改动必须提交到你自己的分支：feat/<用户名>，例如 feat/HermitWJ" >&2
+            echo "[team-git-commit] 所有改动必须提交到功能分支：feat/<用途或用户名>，例如 feat/studypath-backend" >&2
             echo "[team-git-commit] 正确做法：" >&2
-            echo "[team-git-commit]   git checkout -b feat/<用户名> origin/main" >&2
+            echo "[team-git-commit]   git checkout -b feat/<用途或用户名> origin/main" >&2
             echo "[team-git-commit]   python skills/team-git-commit/scripts/team_submit.py submit -m \"说明\"" >&2
             echo "[team-git-commit]   -> 然后在 GitHub 上发起 Pull Request 合入 main" >&2
             echo "" >&2
@@ -27,7 +27,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
             case "$branch" in
                 feat/*) : ;;
                 *)
-                    echo "[team-git-commit] 警告：远程分支 '$branch' 不符合 feat/<用户名> 命名规范" >&2
+                    echo "[team-git-commit] 警告：远程分支 '$branch' 不符合 feat/<用途或用户名> 命名规范" >&2
                     ;;
             esac
             ;;

@@ -1,6 +1,6 @@
 ---
 name: team-git-commit
-description: 引导式执行团队 Git 协作流程。当用户要开始开发、提交代码、推送、同步分支、解决 rebase 冲突或了解分支规范时使用。由助手自动执行每一步命令，同时讲解原理，全程把用户带过「开工 → 开发 → 提交」三阶段。强制 feat/用户名 分支、从 main 迁出、推送前 rebase 最新 main、禁止推送 main 和 master。
+description: 引导式执行团队 Git 协作流程。当用户要开始开发、提交代码、推送、同步分支、解决 rebase 冲突或了解分支规范时使用。由助手自动执行每一步命令，同时讲解原理，全程把用户带过「开工 → 开发 → 提交」三阶段。使用 feat/用途或用户名 功能分支隔离 main、从 main 迁出、推送前 rebase 最新 main、禁止推送 main 和 master。
 ---
 
 # 团队协作开发：边做边讲
@@ -31,7 +31,7 @@ description: 引导式执行团队 Git 协作流程。当用户要开始开发�
 
 ## 铁律（任何情况下都不破）
 
-1. **分支必须是 `feat/<用户名>`**，例如 `feat/HermitWJ`。其他分支上的提交一律不推送。
+1. **提交和推送必须在 `feat/*` 功能分支上**，命名用 `feat/<用途或用户名>`（如 `feat/studypath-backend`、`feat/HermitWJ`），不强制等于用户名；核心目的是与 `main` 隔离，非 `feat/` 分支的提交一律不推送。
 2. **新建分支前必须问她**，列出已有分支让她选，她说「新建」才建。
 3. **分支必须从 `origin/main` 迁出**，不从别人的 feature 分支拉。
 4. **推送前必须 `fetch` + `rebase origin/main`**，冲突解决完才允许推送。
@@ -48,29 +48,31 @@ python skills/team-git-commit/scripts/team_submit.py check
 | check 的结论 | 她处在 | 你接着做 |
 | --- | --- | --- |
 | 在 main / master 上 | 还没开工 | 阶段 A |
-| 在别人的分支或临时分支上 | 位置不对 | 阶段 A，先把改动带到她的分支 |
-| 在自己分支上，落后 main | 需要同步 | 阶段 A（`start` 会 rebase） |
+| 在非 `feat/*` 的分支或临时分支上 | 位置不对 | 阶段 A，先把改动带到 `feat/*` 分支 |
+| 在功能分支上，落后 main | 需要同步 | 阶段 A（`start` 会 rebase） |
 | 有未提交改动或领先 main 的提交 | 有活要交 | 阶段 C |
 | 提示有未完成的 rebase / merge | 上次冲突没收尾 | 先帮她收尾（见「失败怎么处理」） |
-| 干净、最新、在自己的分支上 | 可以开发 | 阶段 B |
+| 干净、最新、在 `feat/*` 分支上 | 可以开发 | 阶段 B |
 
 ## 阶段 A：开工
 
-触发：她说「开始做登录功能」「今天改一下接口」、刚打开项目，或 check 显示不在个人分支上。
+触发：她说「开始做登录功能」「今天改一下接口」、刚打开项目，或 check 显示不在 `feat/*` 功能分支上。
 
 **A1 说明意图，看现状**
 
-先说一句：「我先看下你现在在哪个分支、本地代码是不是最新的。」然后跑 `branches`，把结果翻成一句人话（例如「你现在在 main 上，还没有自己的分支，远处只有一个 main」）。
+先说一句：「我先看下你现在在哪个分支、本地代码是不是最新的。」然后跑 `branches`，把结果翻成一句人话（例如「你现在在 main 上，还没有功能分支，远处只有一个 main」）。
 
 讲原理（第一次讲完整，之后一句带过）：
-> 团队规定每人一条 `feat/<用户名>` 分支，各改各的互不干扰；`main` 是大家共用的稳定线，只接受评审过的合并。这样你写坏了也只影响你自己那条线。
+> 我们用 `feat/<用途或用户名>` 功能分支开发，比如 `feat/studypath-backend` 或 `feat/xiaomei`，不强制分支名等于用户名；核心是把你的改动和公共稳定线 `main` 隔开，评审通过后再合进 main。
 
 **A2 问她用哪条分支（必须问）**
 
 用选项提问，不要自己决定：
 
-- 用已有的某条分支（最多列 3 条贴合的，带上领先/落后几个提交）
-- 新建 `feat/<用户名>`
+- 用已有的某条 `feat/*` 分支（最多列 3 条贴合的，带上领先/落后几个提交；如果当前已在 `feat/*` 分支上，优先确认是否直接沿用它）
+- 新建 `feat/<用途或用户名>`（按需求命名优先，如 `feat/login`，也可用 `feat/<用户名>`）
+
+注意：分支名只含字母、数字、`.`、`_`、`-`，中文用途要翻译成英文短横线命名（如 `login`、`studypath-backend`）。
 
 脚本在分支不存在且没确认时会以退出码 2 停下，这是设计好的「等你问」，不是报错，不要绕过。
 
@@ -98,7 +100,7 @@ python skills/team-git-commit/scripts/team_submit.py check
 不要打扰她写代码。只在三种情况出声：
 
 1. 她问「能提交了吗」→ 进入阶段 C。
-2. 她在 `main` 上改了文件 → 立刻提醒，并帮她挪到个人分支：`git stash` → 切分支 → `git stash pop`，或者直接 `git checkout -b feat/<用户名>` 把改动带过去。讲一句「main 上的改动推不上去，也会影响别人拉代码」。
+2. 她在 `main` 上改了文件 → 立刻提醒，并帮她挪到功能分支：`git stash` → 切分支 → `git stash pop`，或者直接 `git checkout -b feat/<用途或用户名>` 把改动带过去。讲一句「main 上的改动推不上去，也会影响别人拉代码」。
 3. 改动堆了很久没提交（跨了几十行、涉及多个功能）→ 提醒拆成几次提交：「一个提交只做一件事，将来出问题能单独回滚。」
 
 ## 阶段 C：提交
@@ -165,9 +167,9 @@ python skills/team-git-commit/scripts/team_submit.py check
 | `team_submit.py start` | 开工：切/建分支 + rebase 最新 main |
 | `team_submit.py sync` | 中途同步 main |
 | `team_submit.py submit -m "..."` | 提交 + rebase + 推送 |
-| `team_submit.py set-user <名>` | 固定团队用户名 |
+| `team_submit.py set-user <名>` | 可选：设置默认推荐分支用的用户名片段（非强制） |
 
-路径为 `skills/team-git-commit/scripts/`，源码随仓库提交，`.codebuddy/skills/` 是同步副本。
+路径为 `skills/team-git-commit/scripts/`，源码随仓库提交，`.codebuddy/skills/` 是同步副本（修改 `skills/` 后记得同步到 `.codebuddy/skills/team-git-commit/`）。
 
 需要向她说明「这个流程跑起来是什么样」时，读 `references/beginner-walkthrough.md` —— 里面是一次真实演练的完整记录（开工、提交、冲突、PR 合并后重建、拦截推 main），含她看到的原话与后台真实输出。
 
@@ -177,9 +179,9 @@ python skills/team-git-commit/scripts/team_submit.py check
 
 ```bash
 git fetch origin --prune
-git checkout -b feat/<用户名> --no-track origin/main   # 已确认新建时
+git checkout -b feat/<用途或用户名> --no-track origin/main   # 已确认新建时
 git rebase origin/main
-git push -u origin feat/<用户名>:feat/<用户名>          # rebase 后加 --force-with-lease
+git push -u origin feat/<用途或用户名>:feat/<用途或用户名>    # rebase 后加 --force-with-lease
 ```
 
-`git cherry origin/main feat/<用户名>` 全为 `-` 说明分支已被合并过，应重建而不是继续加提交。
+`git cherry origin/main feat/<用途或用户名>` 全为 `-` 说明分支已被合并过，应重建而不是继续加提交。

@@ -11,8 +11,8 @@ case "$branch" in
         echo "" >&2
         echo "[team-git-commit] 你正在受保护分支 '$branch' 上提交。" >&2
         echo "[team-git-commit] 该提交无法推送（推送 main 会被 pre-push 拦截）。" >&2
-        echo "[team-git-commit] 建议立刻迁移到个人分支：" >&2
-        echo "[team-git-commit]   git checkout -b feat/<用户名>" >&2
+        echo "[team-git-commit] 建议立刻迁移到功能分支：" >&2
+        echo "[team-git-commit]   git checkout -b feat/<用途或用户名>" >&2
         echo "[team-git-commit]   git rebase origin/main" >&2
         echo "" >&2
         ;;
