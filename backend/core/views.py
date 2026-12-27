@@ -1,7 +1,8 @@
 from django.db import connection
 from django.utils import timezone
 from rest_framework import viewsets
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from .models import Task
@@ -9,6 +10,7 @@ from .serializers import TaskSerializer
 
 
 @api_view(["GET"])
+@permission_classes([AllowAny])
 def health(request):
     """健康检查：确认服务可用 + MySQL 连接正常。"""
     db_ok = True
@@ -38,7 +40,8 @@ def health(request):
 
 
 class TaskViewSet(viewsets.ModelViewSet):
-    """示例 CRUD 接口：GET/POST/PUT/DELETE /api/tasks/"""
+    """示例 CRUD 接口：GET/POST/PUT/DELETE /api/tasks/（脚手架兼容，保持匿名可访问）"""
 
+    permission_classes = [AllowAny]
     queryset = Task.objects.all()
     serializer_class = TaskSerializer

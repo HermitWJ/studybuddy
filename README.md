@@ -48,8 +48,9 @@ Copy-Item .env.example .env
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 
 # 3) 建库 + 迁移（MySQL 中需先存在 studybuddy 库）
+# 使用 bootstrap_migrate 同时兼容全新空库与已含旧脚手架 auth/admin 迁移的库（直接 migrate 也可用于全新库）
 mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS studybuddy DEFAULT CHARACTER SET utf8mb4;"
-.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py bootstrap_migrate
 ```
 
 前端只需 `npm install` 即可。
@@ -108,7 +109,7 @@ DB_PORT=3306
 
 ```powershell
 .\.venv\Scripts\python.exe manage.py makemigrations
-.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py bootstrap_migrate   # 或 manage.py migrate（旧脚手架库推荐前者）
 ```
 
 ## 镜像源（已配置）
