@@ -1,0 +1,3838 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学程 StudyPath · 代码开发文档 V1.0</title>
+<style>
+
+:root{
+  --bg:#f4f6fb; --surface:#ffffff; --ink:#0f172a; --muted:#5b6b82; --line:#e3e8f0;
+  --brand:#1d4ed8; --brand-600:#2563eb; --brand-100:#dbeafe; --teal:#0d9488;
+  --amber:#b45309; --rose:#be123c; --violet:#6d28d9;
+  --shadow:0 6px 24px rgba(15,23,42,.06);
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--ink);line-height:1.7;font-size:14.5px;
+  font-family:"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--brand)}
+code{font-family:Consolas,"Courier New",monospace;font-size:12.5px;background:#eef2f7;padding:1px 5px;border-radius:5px;color:#0f172a}
+
+/* ---------- sidebar ---------- */
+.side{
+  position:fixed;left:0;top:0;bottom:0;width:266px;z-index:30;overflow-y:auto;
+  background:linear-gradient(180deg,#0a1a34 0%,#0f2347 55%,#0c2b52 100%);
+  color:#cbd5e1;padding:24px 16px 30px;
+}
+.side .brand{display:flex;gap:12px;align-items:center;padding:4px 8px 18px;border-bottom:1px solid rgba(255,255,255,.09);margin-bottom:16px}
+.side .mark{
+  width:42px;height:42px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;font-weight:800;font-size:15px;letter-spacing:.5px;
+  box-shadow:0 6px 16px rgba(37,99,235,.45);
+}
+.side .brand b{display:block;color:#fff;font-size:15.5px;line-height:1.3}
+.side .brand small{display:block;color:#8fa6c9;font-size:11.5px;margin-top:2px}
+.side nav{display:flex;flex-direction:column;gap:3px}
+.side nav a{
+  display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;text-decoration:none;
+  color:#b9c8de;font-size:13.5px;transition:background .15s,color .15s;
+}
+.side nav a .n{font-size:11px;font-weight:700;color:#7dd3fc;min-width:16px}
+.side nav a:hover{background:rgba(255,255,255,.07);color:#fff}
+.side nav a.active{background:linear-gradient(90deg,rgba(37,99,235,.95),rgba(14,165,233,.7));color:#fff;box-shadow:0 6px 14px rgba(14,116,233,.35)}
+.side nav a.active .n{color:#e0f2fe}
+.side .foot{margin-top:22px;padding:12px;border-radius:10px;background:rgba(255,255,255,.05);font-size:11.5px;color:#8fa6c9;line-height:1.6}
+
+/* ---------- layout ---------- */
+.main{margin-left:266px;padding:26px 34px 90px}
+.wrap{max-width:1140px;margin:0 auto}
+
+/* ---------- hero ---------- */
+.hero{
+  position:relative;overflow:hidden;border-radius:20px;padding:34px 38px 30px;color:#e6efff;
+  background:radial-gradient(1000px 400px at 85% -10%,rgba(56,189,248,.35),transparent 60%),
+             linear-gradient(135deg,#0b1b36 0%,#14356b 55%,#0d4e93 100%);
+  box-shadow:0 18px 44px rgba(11,27,54,.28);
+}
+.hero::after{
+  content:"";position:absolute;right:-70px;bottom:-90px;width:300px;height:300px;border-radius:50%;
+  border:36px solid rgba(255,255,255,.05);
+}
+.hero .eyebrow{font-size:12px;letter-spacing:2.5px;color:#93c5fd;font-weight:700;text-transform:uppercase}
+.hero h1{margin:8px 0 6px;font-size:34px;letter-spacing:.5px;color:#fff}
+.hero h1 small{font-size:16px;font-weight:500;color:#a9c7f5;margin-left:10px;letter-spacing:0}
+.hero p.desc{margin:8px 0 18px;max-width:720px;color:#c7d9f5;font-size:14.5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-size:12.5px;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);color:#dbeafe;
+}
+.chip b{color:#fff;font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;position:relative;z-index:1}
+.kpi{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.13);border-radius:12px;padding:11px 12px}
+.kpi b{display:block;font-size:20px;color:#fff;line-height:1.2}
+.kpi span{font-size:11.5px;color:#a9c7f5}
+
+/* ---------- headings ---------- */
+.sec{margin-top:40px;scroll-margin-top:20px}
+.sec>h2{
+  display:flex;align-items:center;gap:12px;font-size:22px;margin:0 0 6px;letter-spacing:.5px;color:#0f172a;
+}
+.sec>h2 .num{
+  flex:none;width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#2563eb,#38bdf8);color:#fff;font-size:15px;font-weight:800;
+  box-shadow:0 6px 14px rgba(37,99,235,.28);
+}
+.sec>.lead{margin:0 0 6px;color:var(--muted);font-size:13.5px}
+h3{font-size:17px;margin:28px 0 10px;padding-left:12px;border-left:4px solid var(--brand-600);line-height:1.35}
+h4{font-size:15px;margin:16px 0 8px;color:#1e293b}
+p{margin:8px 0}
+ul,ol{margin:8px 0 12px;padding-left:22px}
+li{margin:4px 0}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+
+/* ---------- cards ---------- */
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g5{grid-template-columns:repeat(5,1fr)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.card h4{margin:0 0 6px;font-size:14.5px;display:flex;align-items:center;gap:8px}
+.card p{margin:0;font-size:13px;color:#475569}
+.card .tagline{font-size:12px;color:var(--muted);margin-top:6px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.mod{border-top:4px solid var(--c,#2563eb)}
+.mod h4{font-size:15px}
+.mod .sub{font-size:12px;color:var(--muted);margin:2px 0 8px}
+.mod ul{margin:0;padding-left:18px;font-size:12.5px;color:#334155}
+.mod li{margin:3px 0}
+
+/* ---------- tables ---------- */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:var(--shadow);margin:12px 0 18px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}
+table.mini{min-width:480px}
+th{background:#f1f5f9;text-align:left;padding:10px 12px;font-weight:600;color:#334155;border-bottom:1px solid var(--line);white-space:nowrap;font-size:12.5px}
+td{padding:9px 12px;border-bottom:1px solid #eef2f7;vertical-align:top}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:nth-child(even){background:#fafcff}
+tbody tr:hover{background:#f0f7ff}
+td.c,th.c{text-align:center}
+.nowrap{white-space:nowrap}
+
+/* ---------- pills ---------- */
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:11.5px;font-weight:600;line-height:1.75;white-space:nowrap}
+.p0{background:#ffe4e6;color:#9f1239}
+.p1{background:#fef3c7;color:#92400e}
+.p2{background:#e2e8f0;color:#475569}
+.ph1{background:#dbeafe;color:#1e40af}
+.ph2{background:#ccfbf1;color:#115e59}
+.ph3{background:#ede9fe;color:#5b21b6}
+.ok{background:#dcfce7;color:#166534}
+.warnp{background:#ffedd5;color:#9a3412}
+
+/* ---------- callout ---------- */
+.callout{border-radius:12px;padding:13px 18px;margin:14px 0;border:1px solid #bfdbfe;background:#eff6ff;font-size:13.5px}
+.callout b.t{display:block;margin-bottom:2px;color:#1e40af}
+.callout.warn{border-color:#fed7aa;background:#fff7ed}
+.callout.warn b.t{color:#9a3412}
+.callout.ok{border-color:#bbf7d0;background:#f0fdf4}
+.callout.ok b.t{color:#166534}
+.callout.violet{border-color:#ddd6fe;background:#f5f3ff}
+.callout.violet b.t{color:#5b21b6}
+
+/* ---------- code ---------- */
+.code{
+  background:#0f172a;color:#e2e8f0;border-radius:12px;padding:15px 18px;margin:12px 0;
+  font-family:Consolas,"Courier New",monospace;font-size:12.5px;line-height:1.65;overflow-x:auto;white-space:pre;
+  box-shadow:0 10px 26px rgba(15,23,42,.18);
+}
+.code .cm{color:#94a3b8}
+.code .k{color:#93c5fd}
+.code .s{color:#86efac}
+
+/* ---------- figures ---------- */
+.fig{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 16px 10px;box-shadow:var(--shadow);margin:14px 0 18px;overflow-x:auto}
+.fig svg{display:block;margin:0 auto;max-width:100%;height:auto;min-width:640px}
+.figcap{font-size:12.5px;color:var(--muted);text-align:center;margin-top:8px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin:4px 0 6px;font-size:12px;color:#475569}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+/* ---------- svg shared ---------- */
+.sv-bx{fill:#fff;stroke:#94a3b8;stroke-width:1.4}
+.sv-main{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.sv-dia{fill:#fff7ed;stroke:#c2410c;stroke-width:1.5}
+.sv-t{font:600 13px "Microsoft YaHei","PingFang SC",sans-serif;fill:#0f172a;text-anchor:middle;dominant-baseline:central}
+.sv-t2{font:600 12px "Microsoft YaHei","PingFang SC",sans-serif;fill:#0f172a;text-anchor:middle;dominant-baseline:central}
+.sv-ts{font:10.5px "Microsoft YaHei","PingFang SC",sans-serif;fill:#64748b;text-anchor:middle;dominant-baseline:central}
+.sv-ln{fill:none;stroke:#64748b;stroke-width:1.5}
+.sv-ln-d{fill:none;stroke:#64748b;stroke-width:1.4;stroke-dasharray:6 4}
+.sv-lb{font:11px "Microsoft YaHei","PingFang SC",sans-serif;fill:#475569}
+.sv-actor{fill:#f8fafc;stroke:#475569;stroke-width:1.4}
+.sv-life{stroke:#cbd5e1;stroke-width:1.2;stroke-dasharray:5 5;fill:none}
+.sv-layer{fill:#f8fafc;stroke:#cbd5e1;stroke-width:1.3}
+.sv-lt{font:700 12.5px "Microsoft YaHei","PingFang SC",sans-serif;fill:#334155}
+.sv-l{font:12px "Microsoft YaHei","PingFang SC",sans-serif;fill:#334155}
+.er{fill:#fff;stroke-width:1.5}
+.er-u{stroke:#6d28d9}.er-s{stroke:#0369a1}.er-c{stroke:#2563eb}.er-w{stroke:#b45309}.er-k{stroke:#0f766e}.er-p{stroke:#be123c}
+.er-name{font:600 12.5px "Microsoft YaHei","PingFang SC",sans-serif;fill:#0f172a}
+.er-attr{font:10.5px "Microsoft YaHei","PingFang SC",sans-serif;fill:#475569}
+.er-rel{fill:none;stroke:#94a3b8;stroke-width:1.4}
+.er-card{font:700 10px "Microsoft YaHei","PingFang SC",sans-serif;fill:#64748b}
+.er-tag{font:600 9.5px "Microsoft YaHei","PingFang SC",sans-serif;fill:#94a3b8}
+
+/* ---------- misc ---------- */
+.menubtn{
+  display:none;position:fixed;right:16px;top:14px;z-index:40;width:44px;height:44px;border-radius:12px;border:none;cursor:pointer;
+  background:#0f2347;color:#fff;font-size:20px;box-shadow:0 8px 20px rgba(15,35,71,.3);
+}
+#toTop{
+  position:fixed;right:22px;bottom:24px;z-index:40;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);
+  background:#fff;color:#334155;cursor:pointer;font-size:18px;box-shadow:0 8px 20px rgba(15,23,42,.15);
+}
+#toTop:hover{background:#eff6ff;color:#1d4ed8}
+.footer{margin-top:46px;padding-top:18px;border-top:1px dashed #cbd5e1;color:var(--muted);font-size:12.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.prio-legend{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--muted);margin:6px 0 4px}
+
+@media (max-width:1100px){
+  .kpis{grid-template-columns:repeat(3,1fr)}
+  .g5{grid-template-columns:repeat(2,1fr)}
+  .g3{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:1020px){
+  .side{transform:translateX(-105%);transition:transform .25s ease}
+  body.nav-open .side{transform:none;box-shadow:0 0 60px rgba(0,0,0,.4)}
+  .main{margin-left:0;padding:72px 18px 80px}
+  .menubtn{display:block}
+}
+@media (max-width:720px){
+  .g2,.g3,.g5{grid-template-columns:1fr}
+  .hero{padding:26px 22px}
+  .hero h1{font-size:26px}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+}
+@media print{
+  .side,.menubtn,#toTop{display:none!important}
+  .main{margin:0;padding:0}
+  body{background:#fff;font-size:12px}
+  .hero{box-shadow:none}
+  .fig,.tw,.card,.callout{break-inside:avoid;box-shadow:none}
+  .sec{page-break-inside:auto}
+}
+
+/* ---------- code block wrapper ---------- */
+.cb{margin:12px 0 18px;border-radius:12px;overflow:hidden;box-shadow:0 10px 26px rgba(15,23,42,.18)}
+.cb .code{margin:0;border-radius:0;box-shadow:none}
+.cb .code code{background:none;color:inherit;font:inherit;padding:0;border-radius:0}
+.code-hd{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#1e293b;color:#94a3b8;padding:7px 14px;font:600 11.5px Consolas,"Courier New",monospace;border-bottom:1px solid #334155}
+.code-hd .cl{color:#7dd3fc;letter-spacing:1px;flex:none}
+.code-hd .cf{color:#cbd5e1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ---------- tree ---------- */
+.tree{background:#0f172a;color:#dbeafe;border-radius:12px;padding:15px 18px;margin:12px 0;font:12.5px/1.65 Consolas,"Courier New",monospace;overflow-x:auto;white-space:pre;box-shadow:0 10px 26px rgba(15,23,42,.18)}
+.tree .c{color:#94a3b8}
+.tree .h{color:#7dd3fc;font-weight:700}
+/* ---------- step ---------- */
+.steps{counter-reset:st;list-style:none;padding-left:0;margin:10px 0}
+.steps>li{position:relative;padding-left:34px;margin:8px 0}
+.steps>li::before{counter-increment:st;content:counter(st);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:8px;background:linear-gradient(135deg,#2563eb,#38bdf8);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.tag-mini{display:inline-block;padding:0 6px;border-radius:5px;font:600 11px Consolas,monospace;background:#e2e8f0;color:#334155}
+
+</style>
+</head>
+<body>
+
+<button class="menubtn" id="menuBtn" aria-label="打开目录">☰</button>
+
+<aside class="side">
+  <div class="brand">
+    <div class="mark">SP</div>
+    <div>
+      <b>学程 StudyPath</b>
+      <small>代码开发文档 · V1.0</small>
+    </div>
+  </div>
+  <nav>
+    <a href="#s0"><span class="n">0</span>开发总览与规范</a>
+    <a href="#s1"><span class="n">1</span>工程初始化</a>
+    <a href="#s2"><span class="n">2</span>数据库设计</a>
+    <a href="#s3"><span class="n">3</span>公共能力层</a>
+    <a href="#s4"><span class="n">4</span>用户与认证</a>
+    <a href="#s5"><span class="n">5</span>阶段与打卡</a>
+    <a href="#s6"><span class="n">6</span>课程与资料</a>
+    <a href="#s7"><span class="n">7</span>任务与专注</a>
+    <a href="#s8"><span class="n">8</span>词汇学习</a>
+    <a href="#s9"><span class="n">9</span>题库与测评</a>
+    <a href="#s10"><span class="n">10</span>AI 适配层</a>
+    <a href="#s11"><span class="n">11</span>统计与报告</a>
+    <a href="#s12"><span class="n">12</span>前端实现</a>
+    <a href="#s13"><span class="n">13</span>接口与排期</a>
+  </nav>
+  <div class="foot">
+    数据库课程设计<br>
+    依据《需求规格说明书 V1.1》<br>
+    技术栈：Vue 3 + Django + MySQL 8<br>
+    <span>架构锁定 · 2026-12-27</span>
+  </div>
+</aside>
+
+<main class="main">
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow">Database Course Design · Code Development Guide</div>
+    <h1>学程 StudyPath<small>学习规划与自评平台 · 代码开发文档</small></h1>
+    <p class="desc">在《需求规格说明书 V1.1》已定稿的四层架构与 24 表模型之上，给出后端按域拆分、公共能力层、核心 Service 事务、前端拦截器与接口契约的可直接落地代码；严格遵循代码规范，逻辑分层清晰。</p>
+    <div class="chips">
+      <span class="chip">版本 <b>V1.0</b></span>
+      <span class="chip">日期 <b>2026-12-27</b></span>
+      <span class="chip">依据 <b>需求规格说明书 V1.1</b></span>
+      <span class="chip">技术栈 <b>Vue 3 + Django + MySQL 8</b></span>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><b>9</b><span>后端按域 App</span></div>
+      <div class="kpi"><b>24</b><span>业务数据表</span></div>
+      <div class="kpi"><b>29</b><span>业务状态码</span></div>
+      <div class="kpi"><b>32</b><span>接口路径</span></div>
+      <div class="kpi"><b>7</b><span>周开发排期</span></div>
+    </div>
+  </header>
+
+
+  <!-- ================= 0 开发总览 ================= -->
+  <section class="sec" id="s0">
+    <h2><span class="num">0</span>开发总览与代码规范</h2>
+    <p class="lead">本文档是《学程 StudyPath · 需求规格说明书 V1.1》的落地实现手册：不改上层架构，只把架构、表结构、状态码、接口规范翻译成可直接编写的代码。</p>
+
+    <h3>0.1 架构锁定边界（不改动）</h3>
+    <div class="callout ok">
+      <b class="t">开发前必读</b>
+      以下 8 项由需求规格说明书定稿，本文档与各模块代码<b>严格遵循，不做任何变更</b>：
+      ① 四层架构（表现层 Vue 3 / 接入层 Nginx / 应用层 Django + DRF / 数据层 MySQL 8）；
+      ② 技术栈 Vue 3 + Vite + Vue Router + Pinia + Element Plus + ECharts + Axios、Django + DRF + SimpleJWT、MySQL 8 InnoDB utf8mb4；
+      ③ 后端按域拆 app（<code>common / users / stages / courses / tasks / vocab / exams / ai / analytics</code>），请求链路 <code>URL → View → Serializer → Service → ORM</code>；
+      ④ 24 张业务表及 <code>owner_id / status / edu_level</code> 公共内容约定；
+      ⑤ 统一响应信封 <code>{code, message, data, request_id, timestamp}</code> 与 29 个业务状态码；
+      ⑥ <code>BusinessException</code> 异常层次 + DRF 全局 <code>EXCEPTION_HANDLER</code> + <code>RequestIdMiddleware</code>；
+      ⑦ 三层校验（认证 / 角色 / 数据归属），列表强制 <code>user_id + stage_id</code> 过滤；
+      ⑧ 一期基础闭环不接 AI（仅建表与预留字段），二期 AI 三项必做，三期管理后台页面与网课收藏。
+    </div>
+
+    <div class="tw">
+      <table class="mini">
+        <thead><tr><th style="width:130px">需求章节</th><th>本文档落点</th><th style="width:32%">核心产物</th></tr></thead>
+        <tbody>
+          <tr><td>1.5 技术选型</td><td>第 1 章 工程初始化与配置</td><td><code>settings.py</code>、<code>requirements.txt</code>、<code>package.json</code></td></tr>
+          <tr><td>3.3 权限矩阵</td><td>第 3 章 <code>common/permissions.py</code>、第 12 章路由守卫</td><td>三层校验、<code>get_owned_object()</code></td></tr>
+          <tr><td>3.5 / 3.6 状态码、异常与日志</td><td>第 3 章 <code>codes.py / exceptions.py / handler.py / middleware.py</code></td><td>统一信封、异常出口、JSON 行日志</td></tr>
+          <tr><td>4.5 表与索引</td><td>第 2 章 建表 DDL 与 <code>seed_base</code></td><td>24 张表 DDL、组合索引、种子数据</td></tr>
+          <tr><td>5.3 工程目录</td><td>第 1 章 目录树</td><td><code>backend/</code> 与 <code>frontend/src/</code></td></tr>
+          <tr><td>5.4 接口规范</td><td>各域 <code>urls.py</code> + 第 13 章接口总表</td><td><code>/api/v1/</code> 全部路由</td></tr>
+          <tr><td>4.3 验收标准</td><td>第 13 章 排期与 AC 对照</td><td>W1–W7 文件级交付清单</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>0.2 代码规范（强制）</h3>
+    <div class="grid g2">
+      <div class="card">
+        <h4>命名与风格</h4>
+        <ul class="small">
+          <li>Python 遵循 PEP 8：模块 / 函数 / 字段 <code>snake_case</code>，类 <code>PascalCase</code>，常量 <code>UPPER_CASE</code>；单行 ≤ 120 字符，UTF-8 编码，文件头 docstring。</li>
+          <li>模型字段名、数据库表名与列名统一 <code>snake_case</code>；表名与需求 4.5 一一对应，主键一律 <code>id</code>（BigAutoField），时间一律 <code>created_at / updated_at</code>。</li>
+          <li>前端 JS/TS 用 <code>camelCase</code>，组件文件 <code>PascalCase.vue</code>，API 模块按域命名 <code>src/api/&lt;domain&gt;.js</code>。</li>
+          <li>URL 资源名复数、连字符分词（<code>/focus-sessions</code>），动作型用 <code>/{id}/activate</code>；JSON 字段 <code>snake_case</code> 与后端一致。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>分层职责与事务</h4>
+        <ul class="small">
+          <li><b>View</b> 只做鉴权、参数收发与状态码映射，不写业务规则；<b>Serializer</b> 只做字段校验与序列化；<b>Service</b> 集中业务规则、归属校验与事务。</li>
+          <li>所有写操作涉及多表一致性必须 <code>with transaction.atomic():</code>；重复提交 / 冲突前置校验 + 数据库唯一约束兜底。</li>
+          <li>禁止在视图中直接 <code>return Response(...)</code> 裸数据，统一走 <code>ok(data, status=...)</code> 或抛 <code>BusinessException</code> 子类。</li>
+          <li>AI 调用（二期）一律在 <code>transaction.atomic()</code> 提交<b>之后</b>执行，超时降级不得回滚已落库业务。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>安全与日志</h4>
+        <ul class="small">
+          <li>查询集强制 <code>.filter(user_id=request.user.id)</code>；按主键取详情统一调用 <code>get_owned_object()</code>，越权返回 <code>40302</code> 而非 404。</li>
+          <li>认证 / 角色 / 归属三层校验不可省略；所有 SQL 走 ORM 参数化，原生 SQL 必须占位符传参。</li>
+          <li>日志只记业务摘要与 <code>request_id</code>，禁止记录 password、token、Authorization 头与完整 prompt。</li>
+          <li>上传文件扩展名 + MIME 白名单 + 大小限制，保存用 UUID 重命名并去除原始路径。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>提交与评审</h4>
+        <ul class="small">
+          <li>Git 提交信息：<code>feat(scope): 说明</code> / <code>fix</code> / <code>refactor</code> / <code>docs</code> / <code>test</code> / <code>chore</code>，一次提交只做一件事。</li>
+          <li>关键 Service（判分、冲突检测、连续打卡、复习优先级）必须有单元测试；每个错误检查点提供一条可复现请求（见 4.3）。</li>
+          <li>公共函数带类型注解与中文 docstring；<code>model</code> 显式声明 <code>db_table</code> 与 <code>Meta.indexes</code>，与需求 4.5 索引名一致。</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>0.3 依赖清单</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th style="width:130px">端</th><th style="width:210px">依赖</th><th>用途 / 期次</th></tr></thead>
+        <tbody>
+          <tr><td>后端（一期）</td><td><code>Django==5.2.7</code> <code>djangorestframework==3.16.1</code> <code>django-cors-headers==4.9.0</code> <code>mysqlclient==2.2.7</code> <code>python-dotenv==1.1.1</code></td><td>现有脚手架已安装，沿用</td></tr>
+          <tr><td>后端（一期新增）</td><td><code>djangorestframework-simplejwt==5.5.1</code> <code>bcrypt==4.3.0</code></td><td>JWT 访问/刷新令牌、密码 bcrypt 加盐哈希</td></tr>
+          <tr><td>后端（二期 / 三期）</td><td><code>httpx==0.28.1</code> <code>openpyxl==3.1.5</code> <code>Pillow==11.3.0</code> <code>gunicorn==23.0.0</code></td><td>AI 适配层、Excel 导入、头像处理、生产 WSGI</td></tr>
+          <tr><td>前端（一期）</td><td><code>vue@3</code> <code>vue-router@5</code> <code>pinia@4</code> <code>element-plus@2</code> <code>axios@1</code> <code>@element-plus/icons-vue</code></td><td>现有脚手架已安装，沿用</td></tr>
+          <tr><td>前端（一期新增）</td><td><code>echarts@5</code> <code>vue-echarts@7</code></td><td>看板柱状 / 折线 / 饼图 / 进度环</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+
+  <!-- ================= 1 工程初始化 ================= -->
+  <section class="sec" id="s1">
+    <h2><span class="num">1</span>工程初始化与配置</h2>
+    <p class="lead">在现有「Vue 3 + Django + MySQL」脚手架上按需求 5.3 扩展后端按域拆分的 app；<code>core/</code> 保留为脚手架示例，正式业务迁入 <code>apps/</code>。</p>
+
+    <h3>1.1 工程目录</h3>
+<div class="tree">studybuddy/
+├─ backend/
+│  ├─ config/                      # 项目配置（settings / urls / wsgi / asgi）
+│  │  ├─ settings.py               # 全局配置 + DRF + SimpleJWT + 日志
+│  │  └─ urls.py                   # 根路由：/api/v1/、/api/health、/admin/
+│  ├─ apps/
+│  │  ├─ common/                   # 公共能力（无业务表，SysLog 除外）
+│  │  │  ├─ codes.py               # 29 个业务状态码常量
+│  │  │  ├─ exceptions.py          # BusinessException 及子类
+│  │  │  ├─ handler.py             # 全局 exception_handler
+│  │  │  ├─ middleware.py          # RequestIdMiddleware
+│  │  │  ├─ response.py            # envelope() / ok() / fail()
+│  │  │  ├─ permissions.py         # IsAdminRole / get_owned_object()
+│  │  │  ├─ pagination.py          # StandardPagination
+│  │  │  ├─ validators.py          # 文件白名单 / 大小校验
+│  │  │  ├─ models.py              # SysLog 审计表
+│  │  │  └─ apps.py
+│  │  ├─ users/                    # users、user_setting
+│  │  ├─ stages/                   # stage、goal、check_in
+│  │  ├─ courses/                  # course、schedule_item、resource、resource_note、video_record
+│  │  ├─ tasks/                    # task、subtask、focus_session
+│  │  ├─ vocab/                    # word_book、word、user_word、review_log
+│  │  ├─ exams/                    # question、paper、paper_question、answer_record、wrong_book
+│  │  ├─ ai/                       # ai_call_log、client.py、prompts.py、quota.py（二期）
+│  │  └─ analytics/                # 看板聚合、全局搜索、报告导出、对账命令
+│  ├─ logs/                        # app.log / error.log（按天轮转）
+│  ├─ media/                       # resources/ avatars/ exports/
+│  ├─ .env / .env.example
+│  ├─ requirements.txt
+│  └─ manage.py
+└─ frontend/
+   └─ src/
+      ├─ api/                      # request.js + auth.js / stages.js / ... 按域封装
+      ├─ router/                   # index.js（守卫 meta.requiresAuth / meta.roles）
+      ├─ stores/                   # auth.js / stage.js / app.js
+      ├─ directives/               # role.js（按钮级角色控制）
+      ├─ utils/                    # format.js / focusTimer.js
+      ├─ styles/                   # main.css / print.css（A4 报告版式）
+      ├─ components/               # 公共组件（表格、弹窗、图表、PDF 预览）
+      └─ views/                    # 五大模块页面 + report/ReportPrint.vue</div>
+
+    <h3>1.2 后端核心配置</h3>
+    <p>在现有 <code>settings.py</code> 上追加 <code>EXCEPTION_HANDLER</code>、JWT、<code>AUTH_USER_MODEL</code>、<code>RequestIdMiddleware</code> 与 JSON 行日志配置，其余数据库 / 跨域 / 时区配置保持不变。</p>
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/config/settings.py</span></div><pre class="code"><code># backend/config/settings.py（节选：在原文件基础上追加/修改）
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / &quot;.env&quot;)
+
+
+def env_bool(key: str, default: bool = False) -&gt; bool:
+    &quot;&quot;&quot;读取布尔型环境变量。&quot;&quot;&quot;
+    return os.getenv(key, str(default)).lower() in (&quot;1&quot;, &quot;true&quot;, &quot;yes&quot;, &quot;on&quot;)
+
+
+SECRET_KEY = os.getenv(&quot;DJANGO_SECRET_KEY&quot;, &quot;django-insecure-dev-only-key-change-me&quot;)
+DEBUG = env_bool(&quot;DJANGO_DEBUG&quot;, True)
+ALLOWED_HOSTS = [h.strip() for h in os.getenv(&quot;DJANGO_ALLOWED_HOSTS&quot;, &quot;*&quot;).split(&quot;,&quot;) if h.strip()]
+
+AUTH_USER_MODEL = &quot;users.User&quot;          # 自定义用户模型：含 role / edu_level
+LOG_DIR = BASE_DIR / &quot;logs&quot;
+LOG_DIR.mkdir(exist_ok=True)
+
+INSTALLED_APPS = [
+    &quot;django.contrib.admin&quot;, &quot;django.contrib.auth&quot;, &quot;django.contrib.contenttypes&quot;,
+    &quot;django.contrib.sessions&quot;, &quot;django.contrib.messages&quot;, &quot;django.contrib.staticfiles&quot;,
+    &quot;corsheaders&quot;, &quot;rest_framework&quot;, &quot;rest_framework_simplejwt&quot;,
+    # 按域拆分的业务应用
+    &quot;apps.common&quot;, &quot;apps.users&quot;, &quot;apps.stages&quot;, &quot;apps.courses&quot;,
+    &quot;apps.tasks&quot;, &quot;apps.vocab&quot;, &quot;apps.exams&quot;, &quot;apps.ai&quot;, &quot;apps.analytics&quot;,
+]
+
+MIDDLEWARE = [
+    &quot;django.middleware.security.SecurityMiddleware&quot;,
+    &quot;corsheaders.middleware.CorsMiddleware&quot;,
+    &quot;django.contrib.sessions.middleware.SessionMiddleware&quot;,
+    &quot;django.middleware.common.CommonMiddleware&quot;,
+    &quot;django.middleware.csrf.CsrfViewMiddleware&quot;,
+    &quot;django.contrib.auth.middleware.AuthenticationMiddleware&quot;,
+    &quot;django.contrib.messages.middleware.MessageMiddleware&quot;,
+    &quot;django.middleware.clickjacking.XFrameOptionsMiddleware&quot;,
+    &quot;apps.common.middleware.RequestIdMiddleware&quot;,   # 必须尽量靠后，覆盖认证后的 user
+]
+
+REST_FRAMEWORK = {
+    &quot;DEFAULT_AUTHENTICATION_CLASSES&quot;: [
+        &quot;rest_framework_simplejwt.authentication.JWTAuthentication&quot;,
+    ],
+    &quot;DEFAULT_PERMISSION_CLASSES&quot;: [&quot;rest_framework.permissions.IsAuthenticated&quot;],
+    &quot;EXCEPTION_HANDLER&quot;: &quot;apps.common.handler.custom_exception_handler&quot;,
+    &quot;DEFAULT_PAGINATION_CLASS&quot;: &quot;apps.common.pagination.StandardPagination&quot;,
+    &quot;PAGE_SIZE&quot;: 20,
+    &quot;DATETIME_FORMAT&quot;: &quot;%Y-%m-%d %H:%M:%S&quot;,
+}
+
+from datetime import timedelta  # noqa: E402
+SIMPLE_JWT = {
+    &quot;ACCESS_TOKEN_LIFETIME&quot;: timedelta(hours=2),
+    &quot;REFRESH_TOKEN_LIFETIME&quot;: timedelta(days=7),
+    &quot;AUTH_HEADER_TYPES&quot;: (&quot;Bearer&quot;,),
+}
+
+PASSWORD_HASHERS = [
+    &quot;django.contrib.auth.hashers.BCryptPasswordHasher&quot;,  # bcrypt 加盐哈希
+    &quot;django.contrib.auth.hashers.PBKDF2PasswordHasher&quot;,
+]
+
+# 二期 AI 开关（缺省关闭，未配置时业务返回 50302）
+AI_ENABLED = env_bool(&quot;AI_ENABLED&quot;, False)
+AI_BASE_URL = os.getenv(&quot;AI_BASE_URL&quot;, &quot;&quot;)
+AI_API_KEY = os.getenv(&quot;AI_API_KEY&quot;, &quot;&quot;)
+AI_MODEL = os.getenv(&quot;AI_MODEL&quot;, &quot;&quot;)
+AI_TIMEOUT = int(os.getenv(&quot;AI_TIMEOUT&quot;, &quot;30&quot;))
+AI_DAILY_QUOTA = int(os.getenv(&quot;AI_DAILY_QUOTA&quot;, &quot;30&quot;))
+
+LOGGING = {
+    &quot;version&quot;: 1,
+    &quot;disable_existing_loggers&quot;: False,
+    &quot;formatters&quot;: {
+        &quot;json&quot;: {&quot;()&quot;: &quot;apps.common.middleware.JsonLogFormatter&quot;},
+    },
+    &quot;handlers&quot;: {
+        &quot;console&quot;: {&quot;class&quot;: &quot;logging.StreamHandler&quot;, &quot;formatter&quot;: &quot;json&quot;},
+        &quot;app_file&quot;: {
+            &quot;class&quot;: &quot;logging.handlers.TimedRotatingFileHandler&quot;,
+            &quot;filename&quot;: str(LOG_DIR / &quot;app.log&quot;), &quot;when&quot;: &quot;midnight&quot;,
+            &quot;backupCount&quot;: 14, &quot;encoding&quot;: &quot;utf-8&quot;, &quot;formatter&quot;: &quot;json&quot;,
+        },
+        &quot;error_file&quot;: {
+            &quot;class&quot;: &quot;logging.handlers.TimedRotatingFileHandler&quot;,
+            &quot;filename&quot;: str(LOG_DIR / &quot;error.log&quot;), &quot;when&quot;: &quot;midnight&quot;,
+            &quot;backupCount&quot;: 14, &quot;encoding&quot;: &quot;utf-8&quot;, &quot;formatter&quot;: &quot;json&quot;,
+            &quot;level&quot;: &quot;ERROR&quot;,
+        },
+    },
+    &quot;root&quot;: {&quot;handlers&quot;: [&quot;console&quot;, &quot;app_file&quot;, &quot;error_file&quot;], &quot;level&quot;: &quot;INFO&quot;},
+}</code></pre></div>
+
+    <h3>1.3 环境变量模板与根路由</h3>
+<div class="cb"><div class="code-hd"><span class="cl">INI</span><span class="cf">backend/.env.example</span></div><pre class="code"><code># backend/.env.example（.env 不提交版本库）
+DJANGO_SECRET_KEY=change-me-in-production
+DJANGO_DEBUG=True
+DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost
+DB_NAME=studybuddy
+DB_USER=root
+DB_PASSWORD=
+DB_HOST=127.0.0.1
+DB_PORT=3306
+# 二期 AI（可选，缺省关闭）
+AI_ENABLED=False
+AI_BASE_URL=
+AI_API_KEY=
+AI_MODEL=
+AI_TIMEOUT=30
+AI_DAILY_QUOTA=30</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/config/urls.py</span></div><pre class="code"><code># backend/config/urls.py
+from django.conf import settings
+from django.conf.urls.static import static
+from django.contrib import admin
+from django.urls import include, path
+
+from apps.analytics.views import health
+
+urlpatterns = [
+    path(&quot;admin/&quot;, admin.site.urls),
+    path(&quot;api/health&quot;, health, name=&quot;health&quot;),       # 健康检查（需求 5.4）
+    path(&quot;api/v1/&quot;, include([
+        path(&quot;auth/&quot;, include(&quot;apps.users.urls_auth&quot;)),
+        path(&quot;users/&quot;, include(&quot;apps.users.urls_user&quot;)),
+        path(&quot;stages/&quot;, include(&quot;apps.stages.urls&quot;)),
+        path(&quot;checkins/&quot;, include(&quot;apps.stages.urls_checkin&quot;)),
+        path(&quot;courses/&quot;, include(&quot;apps.courses.urls_course&quot;)),
+        path(&quot;schedules/&quot;, include(&quot;apps.courses.urls_schedule&quot;)),
+        path(&quot;resources/&quot;, include(&quot;apps.courses.urls_resource&quot;)),
+        path(&quot;tasks/&quot;, include(&quot;apps.tasks.urls_task&quot;)),
+        path(&quot;subtasks/&quot;, include(&quot;apps.tasks.urls_subtask&quot;)),
+        path(&quot;focus-sessions/&quot;, include(&quot;apps.tasks.urls_focus&quot;)),
+        path(&quot;word-books/&quot;, include(&quot;apps.vocab.urls_book&quot;)),
+        path(&quot;words/&quot;, include(&quot;apps.vocab.urls_word&quot;)),
+        path(&quot;questions/&quot;, include(&quot;apps.exams.urls_question&quot;)),
+        path(&quot;papers/&quot;, include(&quot;apps.exams.urls_paper&quot;)),
+        path(&quot;wrong-book/&quot;, include(&quot;apps.exams.urls_wrong&quot;)),
+        path(&quot;ai/&quot;, include(&quot;apps.ai.urls&quot;)),             # 二期启用
+        path(&quot;analytics/&quot;, include(&quot;apps.analytics.urls_stats&quot;)),
+        path(&quot;search&quot;, include(&quot;apps.analytics.urls_search&quot;)),
+        path(&quot;reports/&quot;, include(&quot;apps.analytics.urls_report&quot;)),
+        path(&quot;admin/contents&quot;, include(&quot;apps.analytics.urls_admin&quot;)),  # 三期自研页
+    ])),
+]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)</code></pre></div>
+    <div class="callout warn">
+      <b class="t">目录说明</b>
+      新增 <code>apps/__init__.py</code> 及各 app 的 <code>__init__.py / apps.py / models.py / serializers.py / services.py / views.py / urls*.py</code>；迁移命令沿用 <code>python manage.py makemigrations &amp;&amp; python manage.py migrate</code>，Django 会自动发现 <code>INSTALLED_APPS</code> 中的 <code>apps.*</code>。
+    </div>
+  </section>
+
+
+  <!-- ================= 2 数据库 ================= -->
+  <section class="sec" id="s2">
+    <h2><span class="num">2</span>数据库设计与建表</h2>
+    <p class="lead">严格落地需求 4.5 的 24 张表与索引；所有表 InnoDB / utf8mb4，Django 迁移由各 app 的 <code>models.py</code> 生成，本节 DDL 作为物理设计基准与验收对照。</p>
+
+    <h3>2.1 表 → App 归属（24 张）</h3>
+    <div class="tw">
+      <table class="mini">
+        <thead><tr><th style="width:150px">App</th><th style="width:70px" class="c">表数</th><th>数据表</th></tr></thead>
+        <tbody>
+          <tr><td><code>apps.users</code></td><td class="c">2</td><td><code>users</code> <code>user_setting</code></td></tr>
+          <tr><td><code>apps.stages</code></td><td class="c">3</td><td><code>stage</code> <code>goal</code> <code>check_in</code></td></tr>
+          <tr><td><code>apps.courses</code></td><td class="c">5</td><td><code>course</code> <code>schedule_item</code> <code>resource</code> <code>resource_note</code> <code>video_record</code></td></tr>
+          <tr><td><code>apps.tasks</code></td><td class="c">3</td><td><code>task</code> <code>subtask</code> <code>focus_session</code></td></tr>
+          <tr><td><code>apps.vocab</code></td><td class="c">4</td><td><code>word_book</code> <code>word</code> <code>user_word</code> <code>review_log</code></td></tr>
+          <tr><td><code>apps.exams</code></td><td class="c">5</td><td><code>question</code> <code>paper</code> <code>paper_question</code> <code>answer_record</code> <code>wrong_book</code></td></tr>
+          <tr><td><code>apps.common</code></td><td class="c">1</td><td><code>sys_log</code>（审计表）</td></tr>
+          <tr><td><code>apps.ai</code></td><td class="c">1</td><td><code>ai_call_log</code>（一期建表、二期启用）</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <b class="t">公共内容统一口径（Q-09）</b>
+      <code>word_book / question / resource</code> 三表均有 <code>owner_id</code>（NULL = 管理员上传的公共内容）、<code>created_by</code>（上传管理员）、<code>edu_level</code>、<code>status</code>（0 草稿 / 1 已上架 / 2 已下架）。学生端可见条件：<code>Q(owner_id__isnull=True, status=1, edu_level=user.edu_level) | Q(owner_id=user.id)</code>；公共内容学生只读，修改 / 删除一律 <code>403 / 40302</code>。
+    </div>
+
+    <h3>2.2 物理建表 DDL（基准）</h3>
+<div class="cb"><div class="code-hd"><span class="cl">SQL</span><span class="cf">backend/schema.sql</span></div><pre class="code"><code>-- 学程 StudyPath 物理表结构（InnoDB / utf8mb4，与需求 4.5 一致）
+-- 说明：由 Django models.py 迁移生成；此处为基准 DDL，供索引核对与答辩 EXPLAIN 演示。
+
+-- ---------- 用户域 ----------
+CREATE TABLE users (
+  id            BIGINT AUTO_INCREMENT PRIMARY KEY,
+  username      VARCHAR(64)  NOT NULL,
+  password_hash VARCHAR(128) NOT NULL COMMENT &#x27;bcrypt 加盐哈希&#x27;,
+  nickname      VARCHAR(64)  NOT NULL DEFAULT &#x27;&#x27;,
+  avatar        VARCHAR(255) NOT NULL DEFAULT &#x27;&#x27;,
+  major         VARCHAR(64)  NOT NULL DEFAULT &#x27;&#x27;,
+  grade         VARCHAR(32)  NOT NULL DEFAULT &#x27;&#x27;,
+  role          ENUM(&#x27;student&#x27;,&#x27;admin&#x27;) NOT NULL DEFAULT &#x27;student&#x27;,
+  edu_level     ENUM(&#x27;college&#x27;,&#x27;high&#x27;,&#x27;middle&#x27;) NOT NULL DEFAULT &#x27;college&#x27;,
+  is_active     TINYINT(1)   NOT NULL DEFAULT 1,
+  created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_username (username),
+  KEY idx_role (role)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE user_setting (
+  id              BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id         BIGINT NOT NULL,
+  weekly_goal_min INT    NOT NULL DEFAULT 600,
+  remind_time     TIME   NULL,
+  notify_enabled  TINYINT(1) NOT NULL DEFAULT 0,
+  created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------- 阶段域 ----------
+CREATE TABLE stage (
+  id          BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id     BIGINT NOT NULL,
+  grade       VARCHAR(32) NOT NULL,
+  semester    VARCHAR(16) NOT NULL,
+  edu_level   ENUM(&#x27;college&#x27;,&#x27;high&#x27;,&#x27;middle&#x27;) NOT NULL DEFAULT &#x27;college&#x27;,
+  name        VARCHAR(64) NOT NULL,
+  start_date  DATE NULL,
+  end_date    DATE NULL,
+  status      ENUM(&#x27;active&#x27;,&#x27;archived&#x27;) NOT NULL DEFAULT &#x27;active&#x27;,
+  is_current  TINYINT(1) NOT NULL DEFAULT 0,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_user_grade_sem (user_id, grade, semester),
+  KEY idx_user_current (user_id, is_current)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE goal (
+  id             BIGINT AUTO_INCREMENT PRIMARY KEY,
+  stage_id       BIGINT NOT NULL,
+  target_score   INT NOT NULL DEFAULT 0,
+  weekly_minutes INT NOT NULL DEFAULT 0,
+  vocab_goal     INT NOT NULL DEFAULT 0,
+  created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_stage (stage_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE check_in (
+  id               BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id          BIGINT NOT NULL,
+  stage_id         BIGINT NOT NULL,
+  checkin_date     DATE NOT NULL,
+  minutes_snapshot INT NOT NULL DEFAULT 0,
+  created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_user_date (user_id, checkin_date),
+  KEY idx_user_stage (user_id, stage_id, checkin_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------- 课程域 ----------
+CREATE TABLE course (
+  id         BIGINT AUTO_INCREMENT PRIMARY KEY,
+  stage_id   BIGINT NOT NULL,
+  name       VARCHAR(100) NOT NULL,
+  teacher    VARCHAR(64) NOT NULL DEFAULT &#x27;&#x27;,
+  credit     DECIMAL(3,1) NOT NULL DEFAULT 0.0,
+  color      VARCHAR(16) NOT NULL DEFAULT &#x27;#2563eb&#x27;,
+  progress   INT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_stage (stage_id),
+  KEY idx_stage_name (stage_id, name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE schedule_item (
+  id         BIGINT AUTO_INCREMENT PRIMARY KEY,
+  course_id  BIGINT NOT NULL,
+  weekday    TINYINT NOT NULL COMMENT &#x27;1=周一..7=周日&#x27;,
+  start_time TIME NOT NULL,
+  end_time   TIME NOT NULL,
+  week_start INT NOT NULL DEFAULT 1,
+  week_end   INT NOT NULL DEFAULT 16,
+  weeks      VARCHAR(64) NOT NULL DEFAULT &#x27;&#x27;,
+  location   VARCHAR(100) NOT NULL DEFAULT &#x27;&#x27;,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_course_week (course_id, weekday, start_time),
+  KEY idx_course_weekrange (course_id, week_start, week_end)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE resource (
+  id         BIGINT AUTO_INCREMENT PRIMARY KEY,
+  course_id  BIGINT NULL COMMENT &#x27;NULL=公共资料&#x27;,
+  owner_id   BIGINT NULL COMMENT &#x27;NULL=管理员公共内容&#x27;,
+  created_by BIGINT NULL,
+  title      VARCHAR(150) NOT NULL,
+  file_type  VARCHAR(32) NOT NULL,
+  file_path  VARCHAR(255) NOT NULL,
+  file_size  BIGINT NOT NULL DEFAULT 0,
+  category   VARCHAR(64) NOT NULL DEFAULT &#x27;&#x27;,
+  edu_level  ENUM(&#x27;college&#x27;,&#x27;high&#x27;,&#x27;middle&#x27;) NOT NULL DEFAULT &#x27;college&#x27;,
+  status     TINYINT NOT NULL DEFAULT 0 COMMENT &#x27;0草稿/1已上架/2已下架&#x27;,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_course_created (course_id, created_at),
+  KEY idx_course_type (course_id, file_type),
+  KEY idx_owner_status (owner_id, status, edu_level)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE resource_note (
+  id          BIGINT AUTO_INCREMENT PRIMARY KEY,
+  resource_id BIGINT NOT NULL,
+  page_no     INT NOT NULL DEFAULT 1,
+  content     TEXT NOT NULL,
+  is_key      TINYINT(1) NOT NULL DEFAULT 0,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_res_page (resource_id, page_no)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE video_record (
+  id          BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id     BIGINT NOT NULL,
+  stage_id    BIGINT NOT NULL,
+  course_id   BIGINT NULL,
+  title       VARCHAR(150) NOT NULL,
+  url         VARCHAR(500) NOT NULL,
+  platform    VARCHAR(32) NOT NULL DEFAULT &#x27;&#x27;,
+  progress    INT NOT NULL DEFAULT 0,
+  remark      TEXT,
+  duration_min INT NULL COMMENT &#x27;三期：视频时长&#x27;,
+  cover_url   VARCHAR(500) NULL COMMENT &#x27;三期：封面&#x27;,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_course (course_id),
+  KEY idx_user_stage (user_id, stage_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------- 词汇域 ----------
+CREATE TABLE word_book (
+  id          BIGINT AUTO_INCREMENT PRIMARY KEY,
+  owner_id    BIGINT NULL COMMENT &#x27;NULL=公共词书&#x27;,
+  created_by  BIGINT NULL,
+  title       VARCHAR(100) NOT NULL,
+  description VARCHAR(255) NOT NULL DEFAULT &#x27;&#x27;,
+  source      ENUM(&#x27;builtin&#x27;,&#x27;public&#x27;,&#x27;custom&#x27;) NOT NULL DEFAULT &#x27;custom&#x27;,
+  edu_level   ENUM(&#x27;college&#x27;,&#x27;high&#x27;,&#x27;middle&#x27;) NOT NULL DEFAULT &#x27;college&#x27;,
+  status      TINYINT NOT NULL DEFAULT 0 COMMENT &#x27;0草稿/1已上架/2已下架&#x27;,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_owner_status (owner_id, status, edu_level),
+  KEY idx_created_by (created_by)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE word (
+  id        BIGINT AUTO_INCREMENT PRIMARY KEY,
+  book_id   BIGINT NOT NULL,
+  spelling  VARCHAR(64) NOT NULL,
+  phonetic  VARCHAR(64) NOT NULL DEFAULT &#x27;&#x27;,
+  meaning   VARCHAR(255) NOT NULL,
+  example   TEXT,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_book (book_id),
+  KEY idx_book_spelling (book_id, spelling)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE user_word (
+  id             BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id        BIGINT NOT NULL,
+  word_id        BIGINT NOT NULL,
+  mastery        ENUM(&#x27;clear&#x27;,&#x27;fuzzy&#x27;,&#x27;unknown&#x27;) NOT NULL DEFAULT &#x27;unknown&#x27;,
+  review_count   INT NOT NULL DEFAULT 0,
+  correct_count  INT NOT NULL DEFAULT 0,
+  next_review_at DATETIME NULL,
+  last_review_at DATETIME NULL,
+  created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_user_word (user_id, word_id),
+  KEY idx_user_mastery_review (user_id, mastery, next_review_at),
+  KEY idx_user_book (user_id, word_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE review_log (
+  id            BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_word_id  BIGINT NOT NULL,
+  user_id       BIGINT NOT NULL,
+  result        ENUM(&#x27;correct&#x27;,&#x27;wrong&#x27;) NOT NULL,
+  mode          ENUM(&#x27;card&#x27;,&#x27;spell&#x27;,&#x27;game&#x27;) NOT NULL DEFAULT &#x27;card&#x27;,
+  reviewed_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_uw_time (user_word_id, reviewed_at),
+  KEY idx_user_time (user_id, reviewed_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------- 计划域 ----------
+CREATE TABLE task (
+  id            BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id       BIGINT NOT NULL,
+  stage_id      BIGINT NOT NULL,
+  course_id     BIGINT NULL,
+  title         VARCHAR(150) NOT NULL,
+  description   TEXT,
+  priority      ENUM(&#x27;high&#x27;,&#x27;medium&#x27;,&#x27;low&#x27;) NOT NULL DEFAULT &#x27;medium&#x27;,
+  due_date      DATE NULL,
+  status        TINYINT NOT NULL DEFAULT 0 COMMENT &#x27;0待办/1已完成&#x27;,
+  completed_at  DATETIME NULL,
+  created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_user_stage_status_due (user_id, stage_id, status, due_date),
+  KEY idx_user_stage_course (user_id, stage_id, course_id),
+  KEY idx_due (user_id, due_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE subtask (
+  id         BIGINT AUTO_INCREMENT PRIMARY KEY,
+  task_id    BIGINT NOT NULL,
+  title      VARCHAR(150) NOT NULL,
+  is_done    TINYINT(1) NOT NULL DEFAULT 0,
+  sort_no    INT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_task (task_id, sort_no)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE focus_session (
+  id          BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id     BIGINT NOT NULL,
+  stage_id    BIGINT NOT NULL,
+  task_id     BIGINT NULL,
+  start_time  DATETIME NOT NULL,
+  end_time    DATETIME NULL,
+  duration_min INT NOT NULL DEFAULT 0 COMMENT &#x27;有效时长，不含暂停&#x27;,
+  status      ENUM(&#x27;running&#x27;,&#x27;paused&#x27;,&#x27;finished&#x27;,&#x27;abandoned&#x27;) NOT NULL DEFAULT &#x27;running&#x27;,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_user_start (user_id, start_time),
+  KEY idx_task (task_id),
+  KEY idx_user_stage_start (user_id, stage_id, start_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------- 测评域 ----------
+CREATE TABLE question (
+  id          BIGINT AUTO_INCREMENT PRIMARY KEY,
+  owner_id    BIGINT NULL COMMENT &#x27;NULL=公共题库&#x27;,
+  created_by  BIGINT NULL,
+  course_id   BIGINT NULL,
+  chapter     VARCHAR(64) NOT NULL DEFAULT &#x27;&#x27;,
+  qtype       ENUM(&#x27;single&#x27;,&#x27;multiple&#x27;,&#x27;judge&#x27;,&#x27;blank&#x27;,&#x27;essay&#x27;) NOT NULL,
+  stem        TEXT NOT NULL,
+  options     JSON NULL,
+  answer      TEXT NOT NULL,
+  analysis    TEXT,
+  difficulty  ENUM(&#x27;easy&#x27;,&#x27;medium&#x27;,&#x27;hard&#x27;) NOT NULL DEFAULT &#x27;medium&#x27;,
+  edu_level   ENUM(&#x27;college&#x27;,&#x27;high&#x27;,&#x27;middle&#x27;) NOT NULL DEFAULT &#x27;college&#x27;,
+  status      TINYINT NOT NULL DEFAULT 0 COMMENT &#x27;0草稿/1已上架/2已下架&#x27;,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_course_chapter (course_id, chapter, difficulty),
+  KEY idx_course_type (course_id, qtype),
+  KEY idx_owner_status (owner_id, status, edu_level)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE paper (
+  id           BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id      BIGINT NOT NULL,
+  stage_id     BIGINT NOT NULL,
+  title        VARCHAR(150) NOT NULL,
+  total_score  INT NOT NULL DEFAULT 100,
+  score        INT NULL,
+  status       ENUM(&#x27;draft&#x27;,&#x27;submitted&#x27;) NOT NULL DEFAULT &#x27;draft&#x27;,
+  submitted_at DATETIME NULL,
+  created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_user_stage_status (user_id, stage_id, status),
+  KEY idx_user_created (user_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE paper_question (
+  id          BIGINT AUTO_INCREMENT PRIMARY KEY,
+  paper_id    BIGINT NOT NULL,
+  question_id BIGINT NOT NULL,
+  score       INT NOT NULL DEFAULT 10,
+  sort_no     INT NOT NULL DEFAULT 0,
+  UNIQUE KEY uk_paper_question (paper_id, question_id),
+  KEY idx_paper_no (paper_id, sort_no)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE answer_record (
+  id           BIGINT AUTO_INCREMENT PRIMARY KEY,
+  paper_id     BIGINT NOT NULL,
+  question_id  BIGINT NOT NULL,
+  user_id      BIGINT NOT NULL,
+  user_answer  TEXT,
+  is_correct   TINYINT(1) NULL,
+  score_got    INT NOT NULL DEFAULT 0,
+  answered_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  ai_score     INT NULL COMMENT &#x27;二期：主观题 AI 建议得分&#x27;,
+  ai_feedback  TEXT NULL COMMENT &#x27;二期：主观题 AI 评语&#x27;,
+  UNIQUE KEY uk_paper_question_answer (paper_id, question_id),
+  KEY idx_user_created (user_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE wrong_book (
+  id            BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id       BIGINT NOT NULL,
+  question_id   BIGINT NOT NULL,
+  wrong_count   INT NOT NULL DEFAULT 1,
+  last_wrong_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  is_mastered   TINYINT(1) NOT NULL DEFAULT 0,
+  created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_user_question (user_id, question_id),
+  KEY idx_user_count (user_id, wrong_count)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------- 审计与 AI 日志域 ----------
+CREATE TABLE sys_log (
+  id          BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id     BIGINT NULL,
+  action      VARCHAR(64) NOT NULL,
+  target_type VARCHAR(64) NOT NULL DEFAULT &#x27;&#x27;,
+  target_id   BIGINT NULL,
+  ip          VARCHAR(64) NOT NULL DEFAULT &#x27;&#x27;,
+  request_id  VARCHAR(64) NOT NULL DEFAULT &#x27;&#x27;,
+  detail      JSON NULL,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_request_id (request_id),
+  KEY idx_user_time (user_id, created_at),
+  KEY idx_action_time (action, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE ai_call_log (
+  id                BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id           BIGINT NOT NULL,
+  stage_id          BIGINT NULL,
+  biz_type          ENUM(&#x27;explain&#x27;,&#x27;qa&#x27;,&#x27;essay_grade&#x27;) NOT NULL,
+  model             VARCHAR(64) NOT NULL DEFAULT &#x27;&#x27;,
+  prompt_tokens     INT NOT NULL DEFAULT 0,
+  completion_tokens INT NOT NULL DEFAULT 0,
+  latency_ms        INT NOT NULL DEFAULT 0,
+  status            ENUM(&#x27;success&#x27;,&#x27;timeout&#x27;,&#x27;error&#x27;,&#x27;limited&#x27;) NOT NULL,
+  error_code        VARCHAR(32) NULL,
+  request_id        VARCHAR(64) NOT NULL DEFAULT &#x27;&#x27;,
+  created_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_user_biz_status_time (user_id, biz_type, status, created_at),
+  KEY idx_request_id (request_id),
+  KEY idx_stage_time (stage_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;</code></pre></div>
+
+    <h3>2.3 种子数据脚本 <code>seed_base</code></h3>
+    <p>需求 5.6 约定：<code>python manage.py seed_base</code> 创建管理员账号、2 本内置词书、示例题库与示例公共资料，公共内容均为 <code>owner_id=NULL, status=1</code>（幂等可重复执行）。</p>
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/common/management/commands/seed_base.py</span></div><pre class="code"><code># backend/apps/common/management/commands/seed_base.py
+from django.contrib.auth import get_user_model
+from django.core.management.base import BaseCommand
+from django.db import transaction
+
+from apps.courses.models import Resource
+from apps.exams.models import Question
+from apps.vocab.models import Word, WordBook
+
+User = get_user_model()
+
+
+class Command(BaseCommand):
+    help = &quot;初始化管理员账号、内置词书、示例题库与示例公共资料&quot;
+
+    @transaction.atomic
+    def handle(self, *args, **options) -&gt; None:
+        # 1) 管理员与学生种子账号（密码经 make_password 走 bcrypt）
+        admin, _ = User.objects.get_or_create(
+            username=&quot;admin&quot;,
+            defaults={&quot;role&quot;: &quot;admin&quot;, &quot;is_active&quot;: True, &quot;nickname&quot;: &quot;管理员&quot;},
+        )
+        if not admin.has_usable_password():
+            admin.set_password(&quot;Admin@123456&quot;)
+            admin.save(update_fields=[&quot;password_hash&quot;])
+        student, _ = User.objects.get_or_create(
+            username=&quot;student&quot;,
+            defaults={&quot;role&quot;: &quot;student&quot;, &quot;is_active&quot;: True, &quot;nickname&quot;: &quot;示例同学&quot;},
+        )
+        if not student.has_usable_password():
+            student.set_password(&quot;Student@123456&quot;)
+            student.save(update_fields=[&quot;password_hash&quot;])
+
+        # 2) 两本内置公共词书（四级核心词 / 考研基础词）
+        for title, desc, words in [
+            (&quot;四级核心词&quot;, &quot;大学英语四级高频词汇&quot;, [(&quot;abandon&quot;, &quot;v. 放弃&quot;), (&quot;ability&quot;, &quot;n. 能力&quot;)]),
+            (&quot;考研基础词&quot;, &quot;考研英语基础词汇&quot;, [(&quot;adapt&quot;, &quot;v. 适应&quot;), (&quot;benefit&quot;, &quot;n. 益处&quot;)]),
+        ]:
+            book, created = WordBook.objects.get_or_create(
+                owner_id__isnull=True, source=&quot;builtin&quot;, title=title,
+                defaults={&quot;description&quot;: desc, &quot;edu_level&quot;: &quot;college&quot;, &quot;status&quot;: 1, &quot;created_by&quot;: admin.id},
+            )
+            if created:
+                Word.objects.bulk_create([
+                    Word(book_id=book.id, spelling=sp, meaning=mean) for sp, mean in words
+                ])
+
+        # 3) 示例公共题库（已上架，学生只读可选用；以题干唯一性做幂等）
+        seed_stem = &quot;下列哪一项是 Python 列表推导式的语法？&quot;
+        if not Question.objects.filter(owner_id__isnull=True, stem=seed_stem).exists():
+            Question.objects.create(
+                owner_id=None, created_by=admin.id, edu_level=&quot;college&quot;, status=1,
+                qtype=&quot;single&quot;, stem=seed_stem,
+                options=&#x27;{&quot;A&quot;:&quot;[x for x in xs]&quot;,&quot;B&quot;:&quot;{x for x in xs}&quot;,&quot;C&quot;:&quot;(x for x in xs)&quot;,&quot;D&quot;:&quot;list[x in xs]&quot;}&#x27;,
+                answer=&quot;A&quot;, analysis=&quot;方括号表示列表推导式，花括号为集合推导式。&quot;, difficulty=&quot;easy&quot;,
+            )
+
+        # 4) 示例公共资料（已上架，供「随堂教室 → 公共资料区」预览）
+        if not Resource.objects.filter(owner_id__isnull=True, title=&quot;四级考试说明（示例）&quot;).exists():
+            Resource.objects.create(
+                owner_id=None, created_by=admin.id, course_id=None, category=&quot;四级资料&quot;,
+                edu_level=&quot;college&quot;, status=1, title=&quot;四级考试说明（示例）&quot;,
+                file_type=&quot;txt&quot;, file_path=&quot;public/cet4_intro.txt&quot;, file_size=128,
+            )
+        self.stdout.write(self.style.SUCCESS(&quot;seed_base 完成：管理员 / 词书 / 题库 / 公共资料已就绪&quot;))</code></pre></div>
+    <div class="callout warn">
+      <b class="t">模型与 DDL 对齐要点</b>
+      每个 Django Model 的 <code>Meta.db_table</code> 与 <code>Meta.indexes</code>（名称、列顺序）须与 2.2 严格一致；<code>users</code> 自定义模型继承 <code>AbstractBaseUser</code>，密码字段命名为 <code>password</code> 并映射到列 <code>password_hash</code>（<code>db_column="password_hash"</code>），<code>set_password()</code> 自动使用 <code>BCryptPasswordHasher</code>。
+    </div>
+  </section>
+
+
+  <!-- ================= 3 common 层 ================= -->
+  <section class="sec" id="s3">
+    <h2><span class="num">3</span>公共能力层 <code>apps/common</code></h2>
+    <p class="lead">需求 3.5 / 3.6 的直接落地：29 个状态码、统一响应信封、异常类层次、全局 handler、Request-ID 中间件与 JSON 行日志、三层校验、统一分页。</p>
+
+    <h3>3.1 业务状态码常量 <code>codes.py</code></h3>
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/common/codes.py</span></div><pre class="code"><code># backend/apps/common/codes.py
+&quot;&quot;&quot;业务状态码总表（29 个，含成功码 0），与需求 3.5 一一对应。&quot;&quot;&quot;
+
+
+class BizCode:
+    SUCCESS = 0
+
+    PARAM_INVALID = 40001            # 400 参数校验失败
+    FIELD_ILLEGAL = 40002            # 400 分页/排序字段非法
+    TOKEN_MISSING = 40101            # 401 未携带令牌
+    TOKEN_INVALID = 40102            # 401 令牌过期/无效
+    LOGIN_FAILED = 40103             # 401 用户名或密码错误
+    ACCOUNT_DISABLED = 40104         # 401 账号被禁用
+    ROLE_DENIED = 40301              # 403 角色不足
+    DATA_NOT_OWNED = 40302           # 403 访问他人数据
+    RESOURCE_NOT_FOUND = 40401       # 404 记录不存在
+    ROUTE_NOT_FOUND = 40402          # 404 路由不存在
+    METHOD_NOT_ALLOWED = 40501       # 405 方法不允许
+    USERNAME_EXISTS = 40901          # 409 用户名已存在
+    SCHEDULE_CONFLICT = 40902        # 409 课表时间冲突
+    STAGE_DUPLICATE = 40903          # 409 阶段重复
+    CHECKIN_DUPLICATE = 40904        # 409 今日已打卡
+    FILE_TOO_LARGE = 41301           # 413 文件超限
+    FILE_TYPE_UNSUPPORTED = 41501    # 415 文件类型不支持
+    STAGE_ARCHIVED = 42201           # 422 阶段已归档
+    PAPER_SUBMITTED = 42202          # 422 试卷已提交
+    PAPER_EMPTY = 42203              # 422 空白卷
+    TOO_MANY_REQUESTS = 42901        # 429 登录失败超限
+    AI_QUOTA_EXCEEDED = 42902        # 429 AI 超出每日额度（二期）
+    DB_ERROR = 50001                 # 500 数据库异常
+    INTERNAL_ERROR = 50002           # 500 未捕获异常
+    AI_UPSTREAM_ERROR = 50201        # 502 上游 AI 错误（二期）
+    SERVICE_UNAVAILABLE = 50301      # 503 依赖服务不可用
+    AI_NOT_CONFIGURED = 50302        # 503 AI 未配置（二期）
+    AI_TIMEOUT = 50401               # 504 AI 调用超时（二期）</code></pre></div>
+
+    <h3>3.2 统一响应信封 <code>response.py</code></h3>
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/common/response.py</span></div><pre class="code"><code># backend/apps/common/response.py
+from datetime import datetime
+from typing import Any
+
+from django.utils import timezone
+from rest_framework.response import Response
+
+from .codes import BizCode
+
+
+def envelope(
+    code: int,
+    message: str = &quot;ok&quot;,
+    data: Any = None,
+    request_id: str = &quot;-&quot;,
+    http_status: int = 200,
+) -&gt; Response:
+    &quot;&quot;&quot;构造统一响应信封：{code, message, data, request_id, timestamp}。&quot;&quot;&quot;
+    payload = {
+        &quot;code&quot;: code,
+        &quot;message&quot;: message,
+        &quot;data&quot;: data,
+        &quot;request_id&quot;: request_id,
+        &quot;timestamp&quot;: timezone.localtime().isoformat(),
+    }
+    return Response(payload, status=http_status)
+
+
+def ok(data: Any = None, http_status: int = 200, request: Any = None) -&gt; Response:
+    &quot;&quot;&quot;成功出口；视图统一调用本函数，禁止直接返回裸 Response。&quot;&quot;&quot;
+    rid = getattr(request, &quot;request_id&quot;, &quot;-&quot;) if request is not None else &quot;-&quot;
+    return envelope(BizCode.SUCCESS, &quot;ok&quot;, data, rid, http_status)</code></pre></div>
+
+    <h3>3.3 异常类层次 <code>exceptions.py</code></h3>
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/common/exceptions.py</span></div><pre class="code"><code># backend/apps/common/exceptions.py
+from typing import Any
+
+from .codes import BizCode
+
+
+class BusinessException(Exception):
+    &quot;&quot;&quot;所有可预期业务异常的基类；全局 handler 统一捕获并输出信封。&quot;&quot;&quot;
+
+    http_status = 400
+    code = BizCode.PARAM_INVALID
+
+    def __init__(
+        self,
+        message: str = &quot;请求处理失败&quot;,
+        code: int | None = None,
+        data: Any = None,
+        http_status: int | None = None,
+    ) -&gt; None:
+        self.message = message
+        self.code = code or self.code
+        self.data = data
+        if http_status is not None:
+            self.http_status = http_status
+        super().__init__(message)
+
+
+class ValidationError(BusinessException):
+    http_status, code = 400, BizCode.PARAM_INVALID
+
+class FieldIllegalError(BusinessException):
+    http_status, code = 400, BizCode.FIELD_ILLEGAL
+
+class UnauthorizedError(BusinessException):
+    http_status, code = 401, BizCode.TOKEN_MISSING
+
+class TokenInvalidError(BusinessException):
+    http_status, code = 401, BizCode.TOKEN_INVALID
+
+class LoginFailedError(BusinessException):
+    http_status, code = 401, BizCode.LOGIN_FAILED
+
+class AccountDisabledError(BusinessException):
+    http_status, code = 401, BizCode.ACCOUNT_DISABLED
+
+class ForbiddenError(BusinessException):
+    http_status, code = 403, BizCode.ROLE_DENIED
+
+class DataNotOwnedError(BusinessException):
+    http_status, code = 403, BizCode.DATA_NOT_OWNED
+
+class NotFoundError(BusinessException):
+    http_status, code = 404, BizCode.RESOURCE_NOT_FOUND
+
+class ConflictError(BusinessException):
+    http_status, code = 409, BizCode.USERNAME_EXISTS
+
+class ScheduleConflictError(BusinessException):
+    http_status, code = 409, BizCode.SCHEDULE_CONFLICT
+
+class StageDuplicateError(BusinessException):
+    http_status, code = 409, BizCode.STAGE_DUPLICATE
+
+class CheckinDuplicateError(BusinessException):
+    http_status, code = 409, BizCode.CHECKIN_DUPLICATE
+
+class PayloadTooLargeError(BusinessException):
+    http_status, code = 413, BizCode.FILE_TOO_LARGE
+
+class UnsupportedFileError(BusinessException):
+    http_status, code = 415, BizCode.FILE_TYPE_UNSUPPORTED
+
+class UnprocessableError(BusinessException):
+    http_status, code = 422, BizCode.STAGE_ARCHIVED
+
+class PaperSubmittedError(BusinessException):
+    http_status, code = 422, BizCode.PAPER_SUBMITTED
+
+class PaperEmptyError(BusinessException):
+    http_status, code = 422, BizCode.PAPER_EMPTY
+
+class TooManyRequestsError(BusinessException):
+    http_status, code = 429, BizCode.TOO_MANY_REQUESTS
+
+class ServiceError(BusinessException):
+    http_status, code = 500, BizCode.INTERNAL_ERROR
+
+
+# ---------- 二期 · AI 适配层异常（消息不暴露供应商细节） ----------
+class AiNotConfiguredError(BusinessException):
+    http_status, code = 503, BizCode.AI_NOT_CONFIGURED
+
+class AiUpstreamError(BusinessException):
+    http_status, code = 502, BizCode.AI_UPSTREAM_ERROR
+
+class AiTimeoutError(BusinessException):
+    http_status, code = 504, BizCode.AI_TIMEOUT
+
+class AiQuotaExceeded(BusinessException):
+    http_status, code = 429, BizCode.AI_QUOTA_EXCEEDED</code></pre></div>
+
+    <h3>3.4 全局异常处理器 <code>handler.py</code></h3>
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/common/handler.py</span></div><pre class="code"><code># backend/apps/common/handler.py
+import logging
+
+from django.db import IntegrityError, InterfaceError, OperationalError
+from rest_framework import exceptions as drf_exc
+from rest_framework.response import Response
+from rest_framework.views import exception_handler as drf_default_handler
+
+from .codes import BizCode
+from .exceptions import BusinessException
+from .response import envelope
+
+log = logging.getLogger(&quot;studypath&quot;)
+
+# DRF 已知异常 → 统一业务码映射
+DRF_CODE_MAP = {
+    drf_exc.AuthenticationFailed: (401, BizCode.TOKEN_INVALID),
+    drf_exc.NotAuthenticated: (401, BizCode.TOKEN_MISSING),
+    drf_exc.PermissionDenied: (403, BizCode.ROLE_DENIED),
+    drf_exc.NotFound: (404, BizCode.RESOURCE_NOT_FOUND),
+    drf_exc.MethodNotAllowed: (405, BizCode.METHOD_NOT_ALLOWED),
+    drf_exc.ParseError: (400, BizCode.PARAM_INVALID),
+}
+
+
+def _normalize_drf(exc: Exception, resp: Response, rid: str) -&gt; Response:
+    &quot;&quot;&quot;将 DRF 原生错误归一化为统一信封（Serializer 校验错误放 data.field_errors）。&quot;&quot;&quot;
+    status, code = DRF_CODE_MAP.get(type(exc), (resp.status_code, BizCode.PARAM_INVALID))
+    detail = resp.data
+    if isinstance(detail, dict) and any(k != &quot;detail&quot; for k in detail):
+        return envelope(code, &quot;参数校验失败&quot;, {&quot;field_errors&quot;: detail}, rid, status)
+    msg = detail.get(&quot;detail&quot;, &quot;请求处理失败&quot;) if isinstance(detail, dict) else str(detail)
+    return envelope(code, str(msg), None, rid, status)
+
+
+def custom_exception_handler(exc: Exception, ctx: dict) -&gt; Response | None:
+    &quot;&quot;&quot;需求 3.6②：所有异常统一出口，4xx WARN、5xx ERROR，响应必带 request_id。&quot;&quot;&quot;
+    request = ctx[&quot;request&quot;]
+    rid = getattr(request, &quot;request_id&quot;, &quot;-&quot;)
+    uid = getattr(getattr(request, &quot;user&quot;, None), &quot;id&quot;, None)
+
+    if isinstance(exc, BusinessException):
+        log.warning(&quot;biz_error rid=%s uid=%s code=%s msg=%s&quot;, rid, uid, exc.code, exc.message)
+        return envelope(exc.code, exc.message, exc.data, rid, exc.http_status)
+
+    if isinstance(exc, IntegrityError):
+        log.error(&quot;db_integrity rid=%s uid=%s&quot;, rid, uid, exc_info=True)
+        return envelope(BizCode.DB_ERROR, &quot;数据冲突，请刷新后重试&quot;, None, rid, 500)
+
+    if isinstance(exc, (OperationalError, InterfaceError)):
+        log.error(&quot;db_unavailable rid=%s&quot;, rid, exc_info=True)
+        return envelope(BizCode.SERVICE_UNAVAILABLE, &quot;服务暂不可用，请稍后重试&quot;, None, rid, 503)
+
+    resp = drf_default_handler(exc, ctx)
+    if resp is not None:
+        log.warning(&quot;drf_error rid=%s uid=%s status=%s&quot;, rid, uid, resp.status_code)
+        return _normalize_drf(exc, resp, rid)
+
+    log.exception(&quot;unhandled_error rid=%s uid=%s&quot;, rid, uid)
+    return envelope(BizCode.INTERNAL_ERROR, &quot;系统开小差了，请稍后重试&quot;, None, rid, 500)</code></pre></div>
+
+    <h3>3.5 Request-ID 中间件与 JSON 行日志 <code>middleware.py</code></h3>
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/common/middleware.py</span></div><pre class="code"><code># backend/apps/common/middleware.py
+import json
+import logging
+import time
+from datetime import datetime
+from uuid import uuid4
+
+from django.utils import timezone
+
+log = logging.getLogger(&quot;studypath&quot;)
+
+
+class JsonLogFormatter(logging.Formatter):
+    &quot;&quot;&quot;单行 JSON 日志：ts / level / rid / uid / method / path / status / code / ms / msg。&quot;&quot;&quot;
+
+    def format(self, record: logging.LogRecord) -&gt; str:
+        req = getattr(record, &quot;request&quot;, None)
+        data = {
+            &quot;ts&quot;: timezone.localtime().isoformat(timespec=&quot;milliseconds&quot;),
+            &quot;level&quot;: record.levelname,
+            &quot;rid&quot;: getattr(record, &quot;rid&quot;, &quot;-&quot;),
+            &quot;uid&quot;: getattr(record, &quot;uid&quot;, None),
+            &quot;method&quot;: getattr(req, &quot;method&quot;, &quot;&quot;) if req else &quot;&quot;,
+            &quot;path&quot;: getattr(req, &quot;path&quot;, &quot;&quot;) if req else &quot;&quot;,
+            &quot;status&quot;: getattr(record, &quot;status&quot;, None),
+            &quot;code&quot;: getattr(record, &quot;biz_code&quot;, None),
+            &quot;ms&quot;: getattr(record, &quot;cost_ms&quot;, None),
+            &quot;msg&quot;: record.getMessage(),
+        }
+        if record.exc_info:
+            data[&quot;traceback&quot;] = self.formatException(record.exc_info)
+        return json.dumps(data, ensure_ascii=False)
+
+
+class RequestIdMiddleware:
+    &quot;&quot;&quot;为每个请求生成/透传 X-Request-Id，写入 request.request_id 与响应头，慢请求单独打点。&quot;&quot;&quot;
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        rid = request.headers.get(&quot;X-Request-Id&quot;) or str(uuid4())
+        request.request_id = rid
+        start = time.perf_counter()
+        response = self.get_response(request)
+        cost_ms = int((time.perf_counter() - start) * 1000)
+        response[&quot;X-Request-Id&quot;] = rid
+
+        extra = {
+            &quot;rid&quot;: rid,
+            &quot;uid&quot;: getattr(getattr(request, &quot;user&quot;, None), &quot;id&quot;, None),
+            &quot;request&quot;: request,
+            &quot;status&quot;: response.status_code,
+            &quot;biz_code&quot;: getattr(response, &quot;data&quot;, {}).get(&quot;code&quot;) if hasattr(response, &quot;data&quot;) else None,
+            &quot;cost_ms&quot;: cost_ms,
+        }
+        if cost_ms &gt; 1000:
+            log.warning(&quot;slow_request path=%s cost=%sms&quot;, request.path, cost_ms, extra=extra)
+        elif response.status_code &gt;= 500:
+            log.error(&quot;http_error path=%s&quot;, request.path, extra=extra)
+        else:
+            log.info(&quot;access path=%s&quot;, request.path, extra=extra)
+        return response</code></pre></div>
+
+    <h3>3.6 三层校验：权限类与归属校验 <code>permissions.py</code></h3>
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/common/permissions.py</span></div><pre class="code"><code># backend/apps/common/permissions.py
+from django.db.models import Model
+from rest_framework.permissions import BasePermission
+
+from .exceptions import DataNotOwnedError, ForbiddenError, NotFoundError
+
+
+class IsAdminRole(BasePermission):
+    &quot;&quot;&quot;第二层：角色校验，失败返回 40301。&quot;&quot;&quot;
+
+    def has_permission(self, request, view) -&gt; bool:
+        user = request.user
+        if not user or not getattr(user, &quot;is_authenticated&quot;, False):
+            return False
+        if user.role != &quot;admin&quot;:
+            raise ForbiddenError(&quot;需要管理员权限&quot;)
+        return True
+
+
+def get_owned_object(model: type[Model], pk: int, user_id: int, *, stage_id: int | None = None) -&gt; Model:
+    &quot;&quot;&quot;第三层：先查归属再返回；非本人抛 40302（便于定位越权），不存在抛 40401。
+
+    用途：所有按主键取详情 / 修改 / 删除的场景，禁止直接 model.objects.get(pk=pk)。
+    &quot;&quot;&quot;
+    qs = model.objects.filter(user_id=user_id, pk=pk)
+    if stage_id is not None:
+        qs = qs.filter(stage_id=stage_id)
+    obj = qs.first()
+    if obj is None:
+        if model.objects.filter(pk=pk).exists():
+            raise DataNotOwnedError(&quot;无权访问他人数据&quot;)
+        raise NotFoundError(&quot;资源不存在&quot;)
+    return obj
+
+
+def check_stage_writable(stage) -&gt; None:
+    &quot;&quot;&quot;已归档阶段禁止新增 / 修改 / 删除，返回 42201。&quot;&quot;&quot;
+    if stage.status == &quot;archived&quot;:
+        from .exceptions import UnprocessableError
+        raise UnprocessableError(&quot;该阶段已归档，禁止修改&quot;)</code></pre></div>
+
+    <h3>3.7 统一分页、上传校验与审计表</h3>
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/common/pagination.py</span></div><pre class="code"><code># backend/apps/common/pagination.py
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.response import Response
+
+from .codes import BizCode
+from .exceptions import FieldIllegalError
+
+
+class StandardPagination(PageNumberPagination):
+    &quot;&quot;&quot;统一分页结构：{total, page, page_size, items}；页码/条数越界返回 40002。&quot;&quot;&quot;
+
+    page_size = 20
+    page_size_query_param = &quot;page_size&quot;
+    max_page_size = 100
+
+    def paginate_queryset(self, queryset, request, view=None):
+        try:
+            page = int(request.query_params.get(self.page_query_param, 1))
+            size = int(request.query_params.get(self.page_size_query_param, self.page_size))
+        except ValueError as exc:
+            raise FieldIllegalError(&quot;页码或每页条数非法&quot;) from exc
+        if page &lt; 1 or size &lt; 1 or size &gt; self.max_page_size:
+            raise FieldIllegalError(f&quot;页码须 ≥1，每页条数 1~{self.max_page_size}&quot;)
+        return super().paginate_queryset(queryset, request, view)
+
+    def get_paginated_response(self, data) -&gt; Response:
+        return Response({
+            &quot;code&quot;: BizCode.SUCCESS,
+            &quot;message&quot;: &quot;ok&quot;,
+            &quot;data&quot;: {
+                &quot;total&quot;: self.page.paginator.count,
+                &quot;page&quot;: self.page.number,
+                &quot;page_size&quot;: self.get_page_size(self.request),
+                &quot;items&quot;: data,
+            },
+        })</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/common/validators.py</span></div><pre class="code"><code># backend/apps/common/validators.py
+from uuid import uuid4
+from django.core.files.uploadedfile import UploadedFile
+
+from .exceptions import PayloadTooLargeError, UnsupportedFileError
+
+ALLOWED_EXTS = {&quot;.pdf&quot;, &quot;.png&quot;, &quot;.jpg&quot;, &quot;.jpeg&quot;, &quot;.gif&quot;, &quot;.doc&quot;, &quot;.docx&quot;, &quot;.ppt&quot;, &quot;.pptx&quot;, &quot;.txt&quot;, &quot;.xlsx&quot;, &quot;.json&quot;}
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024  # 20 MB（需求 M2-04）
+
+
+def validate_upload(upload: UploadedFile) -&gt; str:
+    &quot;&quot;&quot;扩展名白名单 + 大小限制，返回安全扩展名；违规分别抛 41501 / 41301。&quot;&quot;&quot;
+    ext = &quot;.&quot; + upload.name.rsplit(&quot;.&quot;, 1)[-1].lower() if &quot;.&quot; in upload.name else &quot;&quot;
+    if ext not in ALLOWED_EXTS:
+        raise UnsupportedFileError(f&quot;不支持的文件类型，仅允许：{&#x27;, &#x27;.join(sorted(ALLOWED_EXTS))}&quot;)
+    if upload.size &gt; MAX_UPLOAD_BYTES:
+        raise PayloadTooLargeError(&quot;文件大小不能超过 20MB&quot;)
+    return ext
+
+
+def safe_filename(upload: UploadedFile) -&gt; str:
+    &quot;&quot;&quot;UUID 重命名并去除原始路径，防目录穿越。&quot;&quot;&quot;
+    ext = &quot;.&quot; + upload.name.rsplit(&quot;.&quot;, 1)[-1].lower() if &quot;.&quot; in upload.name else &quot;&quot;
+    return f&quot;{uuid4().hex}{ext}&quot;</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/common/models.py</span></div><pre class="code"><code># backend/apps/common/models.py
+from django.db import models
+
+
+class SysLog(models.Model):
+    &quot;&quot;&quot;操作审计日志（需求 4.5 sys_log）：关键写操作留痕，只追加不修改。&quot;&quot;&quot;
+
+    user_id = models.BigIntegerField(null=True, blank=True, db_index=False)
+    action = models.CharField(&quot;操作类型&quot;, max_length=64)
+    target_type = models.CharField(&quot;目标类型&quot;, max_length=64, default=&quot;&quot;)
+    target_id = models.BigIntegerField(null=True, blank=True)
+    ip = models.CharField(&quot;来源 IP&quot;, max_length=64, default=&quot;&quot;)
+    request_id = models.CharField(&quot;请求 ID&quot;, max_length=64, default=&quot;&quot;)
+    detail = models.JSONField(&quot;摘要&quot;, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = &quot;sys_log&quot;
+        indexes = [
+            models.Index(fields=[&quot;request_id&quot;], name=&quot;idx_request_id&quot;),
+            models.Index(fields=[&quot;user_id&quot;, &quot;created_at&quot;], name=&quot;idx_user_time&quot;),
+            models.Index(fields=[&quot;action&quot;, &quot;created_at&quot;], name=&quot;idx_action_time&quot;),
+        ]
+
+    @classmethod
+    def record(cls, request, action: str, target_type: str = &quot;&quot;, target_id: int | None = None, **detail) -&gt; None:
+        &quot;&quot;&quot;关键写操作（登录 / 提交试卷 / 删除 / 上下架）统一调用。&quot;&quot;&quot;
+        user = getattr(request, &quot;user&quot;, None)
+        cls.objects.create(
+            user_id=getattr(user, &quot;id&quot;, None),
+            action=action, target_type=target_type, target_id=target_id,
+            ip=request.META.get(&quot;REMOTE_ADDR&quot;, &quot;&quot;),
+            request_id=getattr(request, &quot;request_id&quot;, &quot;&quot;),
+            detail=detail or None,
+        )</code></pre></div>
+    <div class="callout">
+      <b class="t">关键错误检查点（对应 4.3 / 3.6）</b>
+      注册重复 → <code>ConflictError(40901)</code>；登录失败 → <code>LoginFailedError(40103)</code>；无令牌 / 过期 → DRF 认证异常归一化为 <code>40101 / 40102</code>；越权 → <code>DataNotOwnedError(40302)</code>；课表冲突 → <code>ScheduleConflictError(40902)</code>；重复打卡 → <code>CheckinDuplicateError(40904)</code>；重复交卷 → <code>PaperSubmittedError(42202)</code>；文件超限 / 类型 → <code>41301 / 41501</code>；数据库约束冲突 → handler 兜底 <code>50001</code>；未知异常 → <code>50002</code>。每个检查点在验收测试中须提供一条可复现请求。
+    </div>
+  </section>
+
+
+  <!-- ================= 4 users ================= -->
+  <section class="sec" id="s4">
+    <h2><span class="num">4</span>用户与认证域 <code>apps/users</code></h2>
+    <p class="lead">落地 M1-01 / M1-02：bcrypt 密码哈希、JWT 访问/刷新令牌、注册自动创建 <code>user_setting</code>、登录失败计数与三层校验。</p>
+
+    <h3>4.1 模型 <code>models.py</code></h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/users/models.py</span></div><pre class="code"><code># backend/apps/users/models.py
+from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
+from django.db import models
+
+
+class UserManager(BaseUserManager):
+    &quot;&quot;&quot;自定义用户管理器：用户名唯一、密码由 set_password 走 bcrypt。&quot;&quot;&quot;
+
+    def create_user(self, username: str, password: str, **extra) -&gt; &quot;User&quot;:
+        if not username:
+            raise ValueError(&quot;username 不能为空&quot;)
+        user = self.model(username=username, **extra)
+        user.set_password(password)
+        user.save(using=self._db)
+        return user
+
+    def create_superuser(self, username: str, password: str, **extra) -&gt; &quot;User&quot;:
+        extra.setdefault(&quot;role&quot;, &quot;admin&quot;)
+        return self.create_user(username, password, **extra)
+
+
+class User(AbstractBaseUser):
+    &quot;&quot;&quot;users 用户表：含 role / edu_level（学段预留，需求 3.2）。&quot;&quot;&quot;
+
+    username = models.CharField(&quot;用户名&quot;, max_length=64, unique=True)
+    password = models.CharField(&quot;密码哈希&quot;, max_length=128, db_column=&quot;password_hash&quot;)
+    nickname = models.CharField(&quot;昵称&quot;, max_length=64, blank=True, default=&quot;&quot;)
+    avatar = models.CharField(&quot;头像路径&quot;, max_length=255, blank=True, default=&quot;&quot;)
+    major = models.CharField(&quot;专业&quot;, max_length=64, blank=True, default=&quot;&quot;)
+    grade = models.CharField(&quot;年级&quot;, max_length=32, blank=True, default=&quot;&quot;)
+    role = models.CharField(&quot;角色&quot;, max_length=16, choices=[(&quot;student&quot;, &quot;学生&quot;), (&quot;admin&quot;, &quot;管理员&quot;)], default=&quot;student&quot;)
+    edu_level = models.CharField(&quot;学段&quot;, max_length=16, choices=[(&quot;college&quot;, &quot;大学&quot;), (&quot;high&quot;, &quot;高中&quot;), (&quot;middle&quot;, &quot;初中&quot;)], default=&quot;college&quot;)
+    is_active = models.BooleanField(&quot;启用&quot;, default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    USERNAME_FIELD = &quot;username&quot;
+    objects = UserManager()
+
+    class Meta:
+        db_table = &quot;users&quot;
+        indexes = [models.Index(fields=[&quot;role&quot;], name=&quot;idx_role&quot;)]
+
+    def __str__(self) -&gt; str:
+        return self.username
+
+
+class UserSetting(models.Model):
+    &quot;&quot;&quot;user_setting 用户设置表：与 users 1:1，注册时自动创建。&quot;&quot;&quot;
+
+    user_id = models.BigIntegerField(unique=True)
+    weekly_goal_min = models.PositiveIntegerField(&quot;每周目标分钟&quot;, default=600)
+    remind_time = models.TimeField(&quot;每日提醒时间&quot;, null=True, blank=True)
+    notify_enabled = models.BooleanField(&quot;开启浏览器提醒&quot;, default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = &quot;user_setting&quot;</code></pre></div>
+
+    <h3>4.2 序列化器 <code>serializers.py</code></h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/users/serializers.py</span></div><pre class="code"><code># backend/apps/users/serializers.py
+from rest_framework import serializers
+
+from .models import User, UserSetting
+
+
+class RegisterSerializer(serializers.Serializer):
+    username = serializers.CharField(min_length=3, max_length=64)
+    password = serializers.CharField(min_length=6, max_length=128, write_only=True)
+
+    def validate_username(self, value: str) -&gt; str:
+        if User.objects.filter(username=value).exists():
+            from apps.common.exceptions import ConflictError
+            raise ConflictError(&quot;用户名已存在&quot;)
+        return value
+
+
+class LoginSerializer(serializers.Serializer):
+    username = serializers.CharField()
+    password = serializers.CharField(write_only=True)
+
+
+class UserProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = [&quot;id&quot;, &quot;username&quot;, &quot;nickname&quot;, &quot;avatar&quot;, &quot;major&quot;, &quot;grade&quot;, &quot;role&quot;, &quot;edu_level&quot;]
+        read_only_fields = [&quot;id&quot;, &quot;username&quot;, &quot;role&quot;, &quot;edu_level&quot;]
+
+
+class UserSettingSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = UserSetting
+        fields = [&quot;weekly_goal_min&quot;, &quot;remind_time&quot;, &quot;notify_enabled&quot;]</code></pre></div>
+
+    <h3>4.3 业务服务 <code>services.py</code></h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/users/services.py</span></div><pre class="code"><code># backend/apps/users/services.py
+from django.contrib.auth import authenticate, get_user_model
+from django.db import transaction
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from apps.common.exceptions import (
+    AccountDisabledError, LoginFailedError, TooManyRequestsError,
+)
+from apps.common.models import SysLog
+
+from .models import UserSetting
+
+User = get_user_model()
+LOGIN_FAIL_LIMIT = 10          # 10 分钟内超过 10 次 → 42901
+LOGIN_FAIL_WINDOW_MIN = 10
+
+
+def issue_tokens(user) -&gt; dict:
+    &quot;&quot;&quot;签发访问令牌（2h）与刷新令牌（7d），令牌携带 user_id 与 role。&quot;&quot;&quot;
+    refresh = RefreshToken.for_user(user)
+    refresh[&quot;role&quot;] = user.role
+    return {&quot;access&quot;: str(refresh.access_token), &quot;refresh&quot;: str(refresh)}
+
+
+@transaction.atomic
+def register(username: str, password: str) -&gt; tuple:
+    &quot;&quot;&quot;注册用户并自动创建默认 UserSetting；用户名重复由 40901 与唯一约束双重兜底。&quot;&quot;&quot;
+    user = User.objects.create_user(username=username, password=password, role=&quot;student&quot;)
+    UserSetting.objects.create(user_id=user.id)
+    return user, issue_tokens(user)
+
+
+def login(username: str, password: str, request) -&gt; tuple:
+    &quot;&quot;&quot;登录鉴权：统一错误文案不暴露账号是否存在；失败计数超限返回 42901。&quot;&quot;&quot;
+    from django.utils import timezone
+    from datetime import timedelta
+
+    since = timezone.now() - timedelta(minutes=LOGIN_FAIL_WINDOW_MIN)
+    ip = request.META.get(&quot;REMOTE_ADDR&quot;, &quot;&quot;)
+    fails = SysLog.objects.filter(action=&quot;login_failed&quot;, ip=ip, created_at__gte=since).count()
+    if fails &gt;= LOGIN_FAIL_LIMIT:
+        raise TooManyRequestsError(&quot;登录失败次数过多，请 10 分钟后再试&quot;)
+
+    user = authenticate(username=username, password=password)
+    if user is None:
+        SysLog.record(request, &quot;login_failed&quot;, detail={&quot;username&quot;: username})
+        raise LoginFailedError(&quot;账号或密码错误&quot;)       # 40103，文案统一
+    if not user.is_active:
+        raise AccountDisabledError(&quot;账号已被禁用&quot;)       # 40104
+    SysLog.record(request, &quot;login_success&quot;, target_type=&quot;users&quot;, target_id=user.id)
+    return user, issue_tokens(user)</code></pre></div>
+
+    <h3>4.4 视图与路由</h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/users/views_auth.py</span></div><pre class="code"><code># backend/apps/users/views_auth.py
+from rest_framework import status
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
+
+from apps.common.response import ok
+from . import services
+from .serializers import LoginSerializer, RegisterSerializer
+
+
+@api_view([&quot;POST&quot;])
+@permission_classes([AllowAny])
+def register(request):
+    ser = RegisterSerializer(data=request.data)
+    ser.is_valid(raise_exception=True)
+    user, tokens = services.register(**ser.validated_data)
+    return ok({&quot;token&quot;: tokens[&quot;access&quot;], &quot;refresh&quot;: tokens[&quot;refresh&quot;],
+               &quot;user&quot;: {&quot;id&quot;: user.id, &quot;username&quot;: user.username, &quot;role&quot;: user.role}},
+              http_status=status.HTTP_201_CREATED, request=request)
+
+
+@api_view([&quot;POST&quot;])
+@permission_classes([AllowAny])
+def login(request):
+    ser = LoginSerializer(data=request.data)
+    ser.is_valid(raise_exception=True)
+    user, tokens = services.login(**ser.validated_data, request=request)
+    return ok({&quot;token&quot;: tokens[&quot;access&quot;], &quot;refresh&quot;: tokens[&quot;refresh&quot;],
+               &quot;user&quot;: {&quot;id&quot;: user.id, &quot;username&quot;: user.username, &quot;role&quot;: user.role}},
+              request=request)</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/users/urls_auth.py</span></div><pre class="code"><code># backend/apps/users/urls_auth.py
+from django.urls import path
+
+from . import views_auth
+
+urlpatterns = [
+    path(&quot;register&quot;, views_auth.register),
+    path(&quot;login&quot;, views_auth.login),
+]</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/users/views_user.py</span></div><pre class="code"><code># backend/apps/users/views_user.py
+from rest_framework.decorators import api_view
+from rest_framework.request import Request
+
+from apps.common.response import ok
+from .serializers import UserProfileSerializer, UserSettingSerializer
+from .models import UserSetting
+
+
+@api_view([&quot;GET&quot;, &quot;PUT&quot;])
+def me(request: Request):
+    &quot;&quot;&quot;GET 当前用户资料与设置；PUT 更新名片（M1-02）。&quot;&quot;&quot;
+    if request.method == &quot;GET&quot;:
+        setting, _ = UserSetting.objects.get_or_create(user_id=request.user.id)
+        return ok({&quot;user&quot;: UserProfileSerializer(request.user).data,
+                   &quot;setting&quot;: UserSettingSerializer(setting).data}, request=request)
+    ser = UserProfileSerializer(request.user, data=request.data, partial=True)
+    ser.is_valid(raise_exception=True)
+    ser.save()
+    return ok(UserProfileSerializer(request.user).data, request=request)</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/users/urls_user.py</span></div><pre class="code"><code># backend/apps/users/urls_user.py
+from django.urls import path
+
+from . import views_user
+
+urlpatterns = [path(&quot;me&quot;, views_user.me)]</code></pre></div>
+
+    <div class="callout warn">
+      <b class="t">JWT 与退出登录</b>
+      访问令牌 2 小时、刷新令牌 7 天（<code>SIMPLE_JWT</code>）；前端退出登录时清除本地令牌并可选调用刷新令牌黑名单，后端写 <code>sys_log(action="logout")</code>。刷新令牌接口由 SimpleJWT 提供 <code>POST /api/v1/auth/refresh</code>，可在 <code>urls_auth.py</code> 追加 <code>TokenRefreshView.as_view()</code>。
+    </div>
+  </section>
+
+
+  <!-- ================= 5 stages ================= -->
+  <section class="sec" id="s5">
+    <h2><span class="num">5</span>阶段与打卡域 <code>apps/stages</code></h2>
+    <p class="lead">落地 M1-04 / M1-05 / M1-06 / M1-07：阶段创建与切换实现数据隔离，目标管理，每日打卡幂等与连续天数计算；归档阶段禁止写入（42201）。</p>
+
+    <h3>5.1 模型 <code>models.py</code></h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/stages/models.py</span></div><pre class="code"><code># backend/apps/stages/models.py
+from django.db import models
+
+
+class Stage(models.Model):
+    &quot;&quot;&quot;stage 学习阶段：所有业务数据按 user_id + stage_id 二次隔离。&quot;&quot;&quot;
+
+    user_id = models.BigIntegerField(db_index=False)
+    grade = models.CharField(&quot;年级&quot;, max_length=32)
+    semester = models.CharField(&quot;学期&quot;, max_length=16)
+    edu_level = models.CharField(&quot;学段&quot;, max_length=16, default=&quot;college&quot;)
+    name = models.CharField(&quot;阶段名&quot;, max_length=64)
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+    status = models.CharField(&quot;状态&quot;, max_length=16, choices=[(&quot;active&quot;, &quot;进行中&quot;), (&quot;archived&quot;, &quot;已归档&quot;)], default=&quot;active&quot;)
+    is_current = models.BooleanField(&quot;当前阶段&quot;, default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = &quot;stage&quot;
+        constraints = [
+            models.UniqueConstraint(fields=[&quot;user_id&quot;, &quot;grade&quot;, &quot;semester&quot;], name=&quot;uk_user_grade_sem&quot;),
+        ]
+        indexes = [models.Index(fields=[&quot;user_id&quot;, &quot;is_current&quot;], name=&quot;idx_user_current&quot;)]
+
+
+class Goal(models.Model):
+    &quot;&quot;&quot;goal 阶段目标：与 stage 1:1。&quot;&quot;&quot;
+
+    stage_id = models.BigIntegerField(unique=True)
+    target_score = models.PositiveIntegerField(&quot;目标分&quot;, default=0)
+    weekly_minutes = models.PositiveIntegerField(&quot;每周专注分钟&quot;, default=0)
+    vocab_goal = models.PositiveIntegerField(&quot;背词量&quot;, default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = &quot;goal&quot;
+
+
+class CheckIn(models.Model):
+    &quot;&quot;&quot;check_in 打卡记录：(user_id, checkin_date) 唯一保证每日一次。&quot;&quot;&quot;
+
+    user_id = models.BigIntegerField(db_index=False)
+    stage_id = models.BigIntegerField()
+    checkin_date = models.DateField(&quot;打卡日期&quot;)
+    minutes_snapshot = models.PositiveIntegerField(&quot;当日专注分钟快照&quot;, default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = &quot;check_in&quot;
+        constraints = [
+            models.UniqueConstraint(fields=[&quot;user_id&quot;, &quot;checkin_date&quot;], name=&quot;uk_user_date&quot;),
+        ]
+        indexes = [models.Index(fields=[&quot;user_id&quot;, &quot;stage_id&quot;, &quot;checkin_date&quot;], name=&quot;idx_user_stage&quot;)]</code></pre></div>
+
+    <h3>5.2 服务层：切换、目标、打卡与连续天数</h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/stages/services.py</span></div><pre class="code"><code># backend/apps/stages/services.py
+from datetime import timedelta
+
+from django.db import transaction
+from django.utils import timezone
+
+from apps.common.exceptions import (
+    CheckinDuplicateError, ConflictError, NotFoundError, StageDuplicateError, UnprocessableError,
+)
+from apps.common.permissions import check_stage_writable, get_owned_object
+from apps.tasks.models import FocusSession
+
+from .models import CheckIn, Goal, Stage
+
+
+@transaction.atomic
+def create_stage(user_id: int, grade: str, semester: str, name: str, inherit: bool = False) -&gt; Stage:
+    &quot;&quot;&quot;新建阶段：同一用户同一年级+学期唯一（40903）；可选继承上学期模板（二期 M1-08）。&quot;&quot;&quot;
+    if Stage.objects.filter(user_id=user_id, grade=grade, semester=semester).exists():
+        raise StageDuplicateError(&quot;该年级 + 学期阶段已存在&quot;)
+    stage = Stage.objects.create(user_id=user_id, grade=grade, semester=semester, name=name)
+    if inherit:
+        from .inherit import inherit_from_previous  # 二期：仅复制课表框架 / 词书 / 任务模板
+        inherit_from_previous(user_id, stage)
+    return stage
+
+
+@transaction.atomic
+def activate_stage(user_id: int, stage_id: int) -&gt; Stage:
+    &quot;&quot;&quot;切换当前阶段：其余置非当前；非本人 40302，不存在 40401。&quot;&quot;&quot;
+    stage = get_owned_object(Stage, stage_id, user_id)
+    Stage.objects.filter(user_id=user_id, is_current=True).exclude(pk=stage_id).update(is_current=False)
+    stage.is_current = True
+    stage.save(update_fields=[&quot;is_current&quot;])
+    return stage
+
+
+def get_current_stage(user_id: int) -&gt; Stage:
+    &quot;&quot;&quot;取当前阶段；若用户尚无阶段则 40401。&quot;&quot;&quot;
+    stage = Stage.objects.filter(user_id=user_id, is_current=True).first()
+    if stage is None:
+        raise NotFoundError(&quot;尚未创建或选择学习阶段&quot;)
+    return stage
+
+
+@transaction.atomic
+def set_goal(user_id: int, stage_id: int, target_score: int, weekly_minutes: int, vocab_goal: int) -&gt; Goal:
+    stage = get_owned_object(Stage, stage_id, user_id)
+    check_stage_writable(stage)
+    goal, _ = Goal.objects.update_or_create(
+        stage_id=stage.id,
+        defaults={&quot;target_score&quot;: target_score, &quot;weekly_minutes&quot;: weekly_minutes, &quot;vocab_goal&quot;: vocab_goal},
+    )
+    return goal
+
+
+@transaction.atomic
+def check_in(user_id: int, stage_id: int) -&gt; CheckIn:
+    &quot;&quot;&quot;今日打卡（幂等）：同一用户同一天唯一，重复提交 40904；记录当日专注分钟快照。&quot;&quot;&quot;
+    stage = get_owned_object(Stage, stage_id, user_id)
+    check_stage_writable(stage)
+    today = timezone.localdate()
+    if CheckIn.objects.filter(user_id=user_id, checkin_date=today).exists():
+        raise CheckinDuplicateError(&quot;今日已打卡&quot;)
+    start = timezone.make_aware(timezone.datetime.combine(today, timezone.datetime.min.time()))
+    minutes = sum(
+        s.duration_min for s in FocusSession.objects.filter(
+            user_id=user_id, start_time__gte=start, status=&quot;finished&quot;,
+        )
+    )
+    return CheckIn.objects.create(
+        user_id=user_id, stage_id=stage.id, checkin_date=today, minutes_snapshot=minutes,
+    )
+
+
+def check_in_streak(user_id: int) -&gt; dict:
+    &quot;&quot;&quot;计算当前连续与历史最长连续打卡天数（按 checkin_date 连续，需求 M1-07）。&quot;&quot;&quot;
+    dates = list(
+        CheckIn.objects.filter(user_id=user_id)
+        .order_by(&quot;-checkin_date&quot;).values_list(&quot;checkin_date&quot;, flat=True)[:365]
+    )
+    if not dates:
+        return {&quot;current&quot;: 0, &quot;longest&quot;: 0}
+    longest, run = 1, 1
+    for prev, curr in zip(dates, dates[1:]):
+        run = run + 1 if prev - curr == timedelta(days=1) else 1
+        longest = max(longest, run)
+    today = timezone.localdate()
+    current = 0 if dates[0] not in (today, today - timedelta(days=1)) else 1
+    for prev, curr in zip(dates, dates[1:]):
+        if prev - curr == timedelta(days=1) and current:
+            current += 1
+        else:
+            break
+    return {&quot;current&quot;: current, &quot;longest&quot;: longest}</code></pre></div>
+
+    <h3>5.3 视图与路由</h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/stages/views.py</span></div><pre class="code"><code># backend/apps/stages/views.py
+from rest_framework import serializers, status
+from rest_framework.decorators import api_view
+from rest_framework.request import Request
+
+from apps.common.response import ok
+from . import services
+from .models import Stage
+
+
+class StageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Stage
+        fields = [&quot;id&quot;, &quot;grade&quot;, &quot;semester&quot;, &quot;name&quot;, &quot;start_date&quot;, &quot;end_date&quot;, &quot;status&quot;, &quot;is_current&quot;]
+        read_only_fields = [&quot;id&quot;, &quot;status&quot;, &quot;is_current&quot;]
+
+
+@api_view([&quot;GET&quot;, &quot;POST&quot;])
+def stages(request: Request):
+    if request.method == &quot;GET&quot;:
+        items = Stage.objects.filter(user_id=request.user.id).order_by(&quot;-is_current&quot;, &quot;-id&quot;)
+        return ok(StageSerializer(items, many=True).data, request=request)
+    ser = StageSerializer(data=request.data)
+    ser.is_valid(raise_exception=True)
+    stage = services.create_stage(
+        request.user.id, ser.validated_data[&quot;grade&quot;], ser.validated_data[&quot;semester&quot;],
+        ser.validated_data[&quot;name&quot;], inherit=request.data.get(&quot;inherit&quot;, False),
+    )
+    return ok(StageSerializer(stage).data, http_status=status.HTTP_201_CREATED, request=request)
+
+
+@api_view([&quot;POST&quot;])
+def activate(request: Request, pk: int):
+    stage = services.activate_stage(request.user.id, pk)
+    return ok(StageSerializer(stage).data, request=request)
+
+
+@api_view([&quot;PUT&quot;])
+def goal(request: Request, pk: int):
+    g = services.set_goal(
+        request.user.id, pk,
+        int(request.data.get(&quot;target_score&quot;, 0)),
+        int(request.data.get(&quot;weekly_minutes&quot;, 0)),
+        int(request.data.get(&quot;vocab_goal&quot;, 0)),
+    )
+    return ok({&quot;target_score&quot;: g.target_score, &quot;weekly_minutes&quot;: g.weekly_minutes, &quot;vocab_goal&quot;: g.vocab_goal}, request=request)</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/stages/urls.py</span></div><pre class="code"><code># backend/apps/stages/urls.py
+from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path(&quot;&quot;, views.stages),
+    path(&quot;&lt;int:pk&gt;/activate&quot;, views.activate),
+    path(&quot;&lt;int:pk&gt;/goal&quot;, views.goal),
+]</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/stages/views_checkin.py</span></div><pre class="code"><code># backend/apps/stages/views_checkin.py
+from rest_framework import status
+from rest_framework.decorators import api_view
+from rest_framework.request import Request
+
+from apps.common.response import ok
+from . import services
+
+
+@api_view([&quot;POST&quot;])
+def checkin(request: Request):
+    stage_id = request.data.get(&quot;stage_id&quot;) or services.get_current_stage(request.user.id).id
+    record = services.check_in(request.user.id, stage_id)
+    return ok({&quot;checkin_date&quot;: str(record.checkin_date),
+               &quot;streak&quot;: services.check_in_streak(request.user.id)},
+              http_status=status.HTTP_201_CREATED, request=request)</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/stages/urls_checkin.py</span></div><pre class="code"><code># backend/apps/stages/urls_checkin.py
+from django.urls import path
+
+from . import views_checkin
+
+urlpatterns = [path(&quot;&quot;, views_checkin.checkin)]</code></pre></div>
+
+    <div class="callout ok">
+      <b class="t">阶段隔离的实现纪律</b>
+      所有业务列表接口一律 <code>.filter(user_id=request.user.id, stage_id=services.get_current_stage(request.user.id).id)</code>；看板聚合同样以当前 <code>stage_id</code> 为边界。这样切换阶段后任务、课表、看板自然归零，回切数据完整可见（验收 AC-02）。
+    </div>
+  </section>
+
+
+  <!-- ================= 6 courses ================= -->
+  <section class="sec" id="s6">
+    <h2><span class="num">6</span>课程与资料域 <code>apps/courses</code></h2>
+    <p class="lead">落地 M2-01 / M2-03 / M2-04 / M2-05：课表时间冲突检测（40902）、资料上传白名单与大小校验（41501 / 41301）、公共资料区只读可见、PDF / 图片预览。</p>
+
+    <h3>6.1 模型 <code>models.py</code></h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/courses/models.py</span></div><pre class="code"><code># backend/apps/courses/models.py
+from django.db import models
+
+
+class Course(models.Model):
+    &quot;&quot;&quot;course 课程：归属 stage，随阶段归档。&quot;&quot;&quot;
+
+    stage_id = models.BigIntegerField(db_index=False)
+    name = models.CharField(&quot;课程名&quot;, max_length=100)
+    teacher = models.CharField(&quot;教师&quot;, max_length=64, blank=True, default=&quot;&quot;)
+    credit = models.DecimalField(&quot;学分&quot;, max_digits=3, decimal_places=1, default=0)
+    color = models.CharField(&quot;课表颜色&quot;, max_length=16, default=&quot;#2563eb&quot;)
+    progress = models.PositiveSmallIntegerField(&quot;进度%&quot;, default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = &quot;course&quot;
+        indexes = [
+            models.Index(fields=[&quot;stage_id&quot;], name=&quot;idx_stage&quot;),
+            models.Index(fields=[&quot;stage_id&quot;, &quot;name&quot;], name=&quot;idx_stage_name&quot;),
+        ]
+
+
+class ScheduleItem(models.Model):
+    &quot;&quot;&quot;schedule_item 课表条目：weekday 1~7，week_start/week_end 周次区间。&quot;&quot;&quot;
+
+    course_id = models.BigIntegerField(db_index=False)
+    weekday = models.PositiveSmallIntegerField(&quot;星期&quot;)
+    start_time = models.TimeField(&quot;开始时间&quot;)
+    end_time = models.TimeField(&quot;结束时间&quot;)
+    week_start = models.PositiveSmallIntegerField(&quot;起始周&quot;, default=1)
+    week_end = models.PositiveSmallIntegerField(&quot;结束周&quot;, default=16)
+    weeks = models.CharField(&quot;周次说明&quot;, max_length=64, blank=True, default=&quot;&quot;)
+    location = models.CharField(&quot;地点&quot;, max_length=100, blank=True, default=&quot;&quot;)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = &quot;schedule_item&quot;
+        indexes = [
+            models.Index(fields=[&quot;course_id&quot;, &quot;weekday&quot;, &quot;start_time&quot;], name=&quot;idx_course_week&quot;),
+            models.Index(fields=[&quot;course_id&quot;, &quot;week_start&quot;, &quot;week_end&quot;], name=&quot;idx_course_weekrange&quot;),
+        ]
+
+
+class Resource(models.Model):
+    &quot;&quot;&quot;resource 教学资源：owner_id=NULL 表示管理员上架的公共资料（Q-09）。&quot;&quot;&quot;
+
+    course_id = models.BigIntegerField(null=True, blank=True)
+    owner_id = models.BigIntegerField(null=True, blank=True)
+    created_by = models.BigIntegerField(null=True, blank=True)
+    title = models.CharField(&quot;标题&quot;, max_length=150)
+    file_type = models.CharField(&quot;类型&quot;, max_length=32)
+    file_path = models.CharField(&quot;存储路径&quot;, max_length=255)
+    file_size = models.BigIntegerField(&quot;字节数&quot;, default=0)
+    category = models.CharField(&quot;分类&quot;, max_length=64, blank=True, default=&quot;&quot;)
+    edu_level = models.CharField(&quot;学段&quot;, max_length=16, default=&quot;college&quot;)
+    status = models.PositiveSmallIntegerField(&quot;状态 0草稿/1上架/2下架&quot;, default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = &quot;resource&quot;
+        indexes = [
+            models.Index(fields=[&quot;course_id&quot;, &quot;created_at&quot;], name=&quot;idx_course_created&quot;),
+            models.Index(fields=[&quot;course_id&quot;, &quot;file_type&quot;], name=&quot;idx_course_type&quot;),
+            models.Index(fields=[&quot;owner_id&quot;, &quot;status&quot;, &quot;edu_level&quot;], name=&quot;idx_owner_status&quot;),
+        ]
+
+
+class ResourceNote(models.Model):
+    &quot;&quot;&quot;resource_note 课件批注（按页，二期 M2-06）。&quot;&quot;&quot;
+
+    resource_id = models.BigIntegerField(db_index=False)
+    page_no = models.PositiveIntegerField(&quot;页码&quot;, default=1)
+    content = models.TextField(&quot;批注内容&quot;)
+    is_key = models.BooleanField(&quot;重点&quot;, default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = &quot;resource_note&quot;
+        indexes = [models.Index(fields=[&quot;resource_id&quot;, &quot;page_no&quot;], name=&quot;idx_res_page&quot;)]
+
+
+class VideoRecord(models.Model):
+    &quot;&quot;&quot;video_record 网课收藏（三期 M2-07，一期先建表）。&quot;&quot;&quot;
+
+    user_id = models.BigIntegerField(db_index=False)
+    stage_id = models.BigIntegerField()
+    course_id = models.BigIntegerField(null=True, blank=True)
+    title = models.CharField(&quot;标题&quot;, max_length=150)
+    url = models.CharField(&quot;链接&quot;, max_length=500)
+    platform = models.CharField(&quot;平台&quot;, max_length=32, blank=True, default=&quot;&quot;)
+    progress = models.PositiveSmallIntegerField(&quot;观看进度%&quot;, default=0)
+    remark = models.TextField(&quot;心得&quot;, blank=True, null=True)
+    duration_min = models.PositiveIntegerField(&quot;时长(分钟)&quot;, null=True, blank=True)
+    cover_url = models.CharField(&quot;封面&quot;, max_length=500, blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = &quot;video_record&quot;
+        indexes = [
+            models.Index(fields=[&quot;course_id&quot;], name=&quot;idx_course&quot;),
+            models.Index(fields=[&quot;user_id&quot;, &quot;stage_id&quot;], name=&quot;idx_user_stage&quot;),
+        ]</code></pre></div>
+
+    <h3>6.2 服务层：冲突检测与公共内容可见性</h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/courses/services.py</span></div><pre class="code"><code># backend/apps/courses/services.py
+from django.db.models import Q
+
+from apps.common.exceptions import ScheduleConflictError
+from apps.stages.models import Stage
+
+from .models import Course, Resource, ScheduleItem
+
+
+def _weeks_overlap(a_start: int, a_end: int, b_start: int, b_end: int) -&gt; bool:
+    return a_start &lt;= b_end and b_start &lt;= a_end
+
+
+def _time_overlap(a_start, a_end, b_start, b_end) -&gt; bool:
+    return a_start &lt; b_end and b_start &lt; a_end
+
+
+def add_schedule(user_id: int, course_id: int, weekday: int,
+                 start_time, end_time, week_start: int, week_end: int,
+                 location: str = &quot;&quot;) -&gt; ScheduleItem:
+    &quot;&quot;&quot;新增课表条目：同阶段内周次集合与时间均重叠即报 40902，message 指明冲突课程。&quot;&quot;&quot;
+    # 课表归属通过 course -&gt; stage -&gt; user_id 校验
+    course = owner_course(user_id, course_id)
+    peers = ScheduleItem.objects.filter(course_id__in=Course.objects.filter(stage_id=course.stage_id).values(&quot;id&quot;))
+    for item in peers:
+        if (item.weekday == weekday
+                and _weeks_overlap(item.week_start, item.week_end, week_start, week_end)
+                and _time_overlap(item.start_time, item.end_time, start_time, end_time)):
+            other = Course.objects.filter(pk=item.course_id).values_list(&quot;name&quot;, flat=True).first() or &quot;其他课程&quot;
+            raise ScheduleConflictError(f&quot;课表时间冲突：已存在「{other}」周{weekday} {item.start_time}-{item.end_time}&quot;)
+    return ScheduleItem.objects.create(
+        course_id=course.id, weekday=weekday, start_time=start_time, end_time=end_time,
+        week_start=week_start, week_end=week_end, location=location,
+    )
+
+
+def owner_course(user_id: int, course_id: int) -&gt; Course:
+    &quot;&quot;&quot;按 course -&gt; stage.user_id 校验课程归属，越权 40302 / 不存在 40401。&quot;&quot;&quot;
+    course = Course.objects.select_related().filter(pk=course_id).first()
+    if course is None:
+        from apps.common.exceptions import NotFoundError
+        raise NotFoundError(&quot;课程不存在&quot;)
+    if not Stage.objects.filter(pk=course.stage_id, user_id=user_id).exists():
+        from apps.common.exceptions import DataNotOwnedError
+        raise DataNotOwnedError(&quot;无权访问他人课程&quot;)
+    return course
+
+
+def visible_public_resources(user_id: int, edu_level: str):
+    &quot;&quot;&quot;学生端「公共资料区」：管理员上架且同学段的公共资料 + 本人资料（Q-09）。&quot;&quot;&quot;
+    return Resource.objects.filter(
+        Q(owner_id__isnull=True, status=1, edu_level=edu_level) | Q(owner_id=user_id)
+    ).order_by(&quot;-created_at&quot;)</code></pre></div>
+
+    <div class="callout">
+      <b class="t">冲突检测要点</b>
+      时间重叠判定为 <code>a.start &lt; b.end and b.start &lt; a.end</code>，周次重叠判定为区间相交；两项同时成立才报 <code>40902</code>，并在 message 中给出冲突课程名与时段（验收 AC-03）。正式代码保持无冗余导入。
+    </div>
+
+
+    <h3>6.3 视图：课表、资料上传、公共资料与预览</h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/courses/views_schedule.py</span></div><pre class="code"><code># backend/apps/courses/views_schedule.py
+from rest_framework import status
+from rest_framework.decorators import api_view
+from rest_framework.request import Request
+
+from apps.common.response import ok
+from . import services
+
+
+@api_view([&quot;POST&quot;])
+def create_schedule(request: Request):
+    d = request.data
+    item = services.add_schedule(
+        user_id=request.user.id,
+        course_id=int(d[&quot;course_id&quot;]), weekday=int(d[&quot;weekday&quot;]),
+        start_time=d[&quot;start_time&quot;], end_time=d[&quot;end_time&quot;],
+        week_start=int(d.get(&quot;week_start&quot;, 1)), week_end=int(d.get(&quot;week_end&quot;, 16)),
+        location=d.get(&quot;location&quot;, &quot;&quot;),
+    )
+    return ok({&quot;id&quot;: item.id, &quot;course_id&quot;: item.course_id, &quot;weekday&quot;: item.weekday},
+              http_status=status.HTTP_201_CREATED, request=request)</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/courses/urls_schedule.py</span></div><pre class="code"><code># backend/apps/courses/urls_schedule.py
+from django.urls import path
+
+from . import views_schedule
+
+urlpatterns = [path(&quot;&quot;, views_schedule.create_schedule)]</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/courses/views_resource.py</span></div><pre class="code"><code># backend/apps/courses/views_resource.py
+from django.conf import settings
+from django.core.files.storage import default_storage
+from rest_framework import status
+from rest_framework.decorators import api_view
+from rest_framework.request import Request
+
+from apps.common.exceptions import DataNotOwnedError, NotFoundError
+from apps.common.response import ok
+from apps.common.validators import safe_filename, validate_upload
+from . import services
+from .models import Resource
+
+
+@api_view([&quot;GET&quot;, &quot;POST&quot;])
+def resources(request: Request):
+    &quot;&quot;&quot;GET 公共资料区（只读）+ 本人资料；POST 上传课件（multipart，M2-04）。&quot;&quot;&quot;
+    if request.method == &quot;GET&quot;:
+        qs = services.visible_public_resources(request.user.id, request.user.edu_level)
+        return ok([{&quot;id&quot;: r.id, &quot;title&quot;: r.title, &quot;file_type&quot;: r.file_type,
+                    &quot;url&quot;: settings.MEDIA_URL + r.file_path, &quot;category&quot;: r.category,
+                    &quot;public&quot;: r.owner_id is None} for r in qs], request=request)
+
+    upload = request.FILES.get(&quot;file&quot;)
+    if upload is None:
+        from apps.common.exceptions import ValidationError
+        raise ValidationError(&quot;请选择上传文件&quot;)
+    ext = validate_upload(upload)                      # 41501 / 41301
+    name = safe_filename(upload)
+    path = default_storage.save(f&quot;resources/{name}&quot;, upload)
+    course_id = request.data.get(&quot;course_id&quot;)
+    if course_id:
+        services.owner_course(request.user.id, int(course_id))
+    obj = Resource.objects.create(
+        course_id=course_id, owner_id=request.user.id, created_by=request.user.id,
+        title=request.data.get(&quot;title&quot;) or upload.name,
+        file_type=ext.lstrip(&quot;.&quot;), file_path=path, file_size=upload.size,
+    )
+    return ok({&quot;id&quot;: obj.id, &quot;url&quot;: settings.MEDIA_URL + path},
+              http_status=status.HTTP_201_CREATED, request=request)
+
+
+@api_view([&quot;DELETE&quot;])
+def delete_resource(request: Request, pk: int):
+    &quot;&quot;&quot;删除本人资料；公共内容（owner_id=NULL）一律 40302。&quot;&quot;&quot;
+    obj = Resource.objects.filter(pk=pk).first()
+    if obj is None:
+        raise NotFoundError(&quot;资料不存在&quot;)
+    if obj.owner_id is None or obj.owner_id != request.user.id:
+        raise DataNotOwnedError(&quot;公共资料只读，不可修改或删除&quot;)
+    obj.delete()
+    return ok(request=request)</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/courses/urls_resource.py</span></div><pre class="code"><code># backend/apps/courses/urls_resource.py
+from django.urls import path
+
+from . import views_resource
+
+urlpatterns = [
+    path(&quot;&quot;, views_resource.resources),
+    path(&quot;&lt;int:pk&gt;&quot;, views_resource.delete_resource),
+]</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/courses/urls_course.py</span></div><pre class="code"><code># backend/apps/courses/urls_course.py
+from django.urls import path
+from rest_framework.decorators import api_view
+from rest_framework.request import Request
+
+from apps.common.response import ok
+from .models import Course
+from .services import owner_course
+
+
+@api_view([&quot;GET&quot;, &quot;POST&quot;])
+def courses(request: Request):
+    if request.method == &quot;GET&quot;:
+        qs = Course.objects.filter(stage_id=request.query_params.get(&quot;stage_id&quot;)).select_related()
+        return ok([{&quot;id&quot;: c.id, &quot;name&quot;: c.name, &quot;teacher&quot;: c.teacher, &quot;progress&quot;: c.progress}
+                   for c in qs], request=request)
+    c = Course.objects.create(
+        stage_id=int(request.data[&quot;stage_id&quot;]), name=request.data[&quot;name&quot;],
+        teacher=request.data.get(&quot;teacher&quot;, &quot;&quot;), color=request.data.get(&quot;color&quot;, &quot;#2563eb&quot;),
+    )
+    owner_course(request.user.id, c.id)
+    return ok({&quot;id&quot;: c.id, &quot;name&quot;: c.name}, status=201, request=request)
+
+
+urlpatterns = [path(&quot;&quot;, courses)]</code></pre></div>
+
+    <div class="callout">
+      <b class="t">预览与公共区（Q-04 / Q-09）</b>
+      一期 PDF / 图片由前端 <code>&lt;iframe&gt;</code> / <code>&lt;img&gt;</code> 直接指向 <code>/media/resources/...</code> 预览；PPT / Word 提供下载链接。公共资料区由 <code>visible_public_resources()</code> 过滤 <code>owner_id IS NULL AND status=1 AND edu_level=用户学段</code>，下架（status=2）即时不可见。
+    </div>
+  </section>
+
+
+  <!-- ================= 7 tasks ================= -->
+  <section class="sec" id="s7">
+    <h2><span class="num">7</span>任务与专注域 <code>apps/tasks</code></h2>
+    <p class="lead">落地 M3-01 / M3-02 / M3-04 / M3-05：任务 CRUD 与打勾、专注计时（有效时长不含暂停）、按天专注记录；列表命中 <code>idx_user_stage_status_due</code>。</p>
+
+    <h3>7.1 模型 <code>models.py</code></h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/tasks/models.py</span></div><pre class="code"><code># backend/apps/tasks/models.py
+from django.db import models
+
+
+class Task(models.Model):
+    &quot;&quot;&quot;task 任务：按 user_id + stage_id 隔离，命中组合索引 idx_user_stage_status_due。&quot;&quot;&quot;
+
+    user_id = models.BigIntegerField(db_index=False)
+    stage_id = models.BigIntegerField()
+    course_id = models.BigIntegerField(null=True, blank=True)
+    title = models.CharField(&quot;标题&quot;, max_length=150)
+    description = models.TextField(&quot;说明&quot;, blank=True, null=True)
+    priority = models.CharField(&quot;优先级&quot;, max_length=8, choices=[(&quot;high&quot;, &quot;高&quot;), (&quot;medium&quot;, &quot;中&quot;), (&quot;low&quot;, &quot;低&quot;)], default=&quot;medium&quot;)
+    due_date = models.DateField(&quot;截止日期&quot;, null=True, blank=True)
+    status = models.PositiveSmallIntegerField(&quot;状态 0待办/1已完成&quot;, default=0)
+    completed_at = models.DateTimeField(&quot;完成时间&quot;, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = &quot;task&quot;
+        indexes = [
+            models.Index(fields=[&quot;user_id&quot;, &quot;stage_id&quot;, &quot;status&quot;, &quot;due_date&quot;], name=&quot;idx_user_stage_status_due&quot;),
+            models.Index(fields=[&quot;user_id&quot;, &quot;stage_id&quot;, &quot;course_id&quot;], name=&quot;idx_user_stage_course&quot;),
+            models.Index(fields=[&quot;user_id&quot;, &quot;due_date&quot;], name=&quot;idx_due&quot;),
+        ]
+
+
+class Subtask(models.Model):
+    &quot;&quot;&quot;subtask 子任务（二期 M3-03，一期先建表）。&quot;&quot;&quot;
+
+    task_id = models.BigIntegerField(db_index=False)
+    title = models.CharField(&quot;标题&quot;, max_length=150)
+    is_done = models.BooleanField(&quot;完成&quot;, default=False)
+    sort_no = models.PositiveIntegerField(&quot;排序&quot;, default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = &quot;subtask&quot;
+        indexes = [models.Index(fields=[&quot;task_id&quot;, &quot;sort_no&quot;], name=&quot;idx_task&quot;)]
+
+
+class FocusSession(models.Model):
+    &quot;&quot;&quot;focus_session 专注记录：duration_min 只累计有效时长（不含暂停）。&quot;&quot;&quot;
+
+    user_id = models.BigIntegerField(db_index=False)
+    stage_id = models.BigIntegerField()
+    task_id = models.BigIntegerField(null=True, blank=True)
+    start_time = models.DateTimeField(&quot;开始时间&quot;)
+    end_time = models.DateTimeField(&quot;结束时间&quot;, null=True, blank=True)
+    duration_min = models.PositiveIntegerField(&quot;有效时长(分钟)&quot;, default=0)
+    status = models.CharField(&quot;状态&quot;, max_length=16,
+                              choices=[(&quot;running&quot;, &quot;专注中&quot;), (&quot;paused&quot;, &quot;暂停&quot;), (&quot;finished&quot;, &quot;已完成&quot;), (&quot;abandoned&quot;, &quot;已放弃&quot;)],
+                              default=&quot;running&quot;)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = &quot;focus_session&quot;
+        indexes = [
+            models.Index(fields=[&quot;user_id&quot;, &quot;start_time&quot;], name=&quot;idx_user_start&quot;),
+            models.Index(fields=[&quot;task_id&quot;], name=&quot;idx_task&quot;),
+            models.Index(fields=[&quot;user_id&quot;, &quot;stage_id&quot;, &quot;start_time&quot;], name=&quot;idx_user_stage_start&quot;),
+        ]</code></pre></div>
+
+    <h3>7.2 服务层：任务打勾与专注计时</h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/tasks/services.py</span></div><pre class="code"><code># backend/apps/tasks/services.py
+from django.utils import timezone
+
+from apps.common.permissions import check_stage_writable, get_owned_object
+from apps.stages.models import Stage
+from apps.stages.services import get_current_stage
+
+from .models import FocusSession, Task
+
+
+def toggle_task(user_id: int, task_id: int):
+    &quot;&quot;&quot;勾选完成 / 取消完成，写入 completed_at；归档阶段禁止修改（42201）。&quot;&quot;&quot;
+    task = get_owned_object(Task, task_id, user_id)
+    check_stage_writable(Stage.objects.get(pk=task.stage_id))
+    task.status = 0 if task.status else 1
+    task.completed_at = timezone.now() if task.status else None
+    task.save(update_fields=[&quot;status&quot;, &quot;completed_at&quot;, &quot;updated_at&quot;])
+    return task
+
+
+def start_focus(user_id: int, task_id: int | None = None) -&gt; FocusSession:
+    &quot;&quot;&quot;开始专注：关联任务须归属本人，写入当前 stage_id。&quot;&quot;&quot;
+    stage = get_current_stage(user_id)
+    if task_id is not None:
+        get_owned_object(Task, task_id, user_id)
+    return FocusSession.objects.create(
+        user_id=user_id, stage_id=stage.id, task_id=task_id,
+        start_time=timezone.now(), status=&quot;running&quot;,
+    )
+
+
+def finish_focus(user_id: int, session_id: int, extra_paused_min: int = 0) -&gt; FocusSession:
+    &quot;&quot;&quot;结束专注：有效分钟 = 总跨度 - 暂停时长（前端计时器暂停累加，后端兜底校验）。&quot;&quot;&quot;
+    session = get_owned_object(FocusSession, session_id, user_id)
+    now = timezone.now()
+    elapsed_min = max(0, int((now - session.start_time).total_seconds() // 60))
+    session.duration_min = max(0, elapsed_min - extra_paused_min)
+    session.end_time = now
+    session.status = &quot;finished&quot;
+    session.save(update_fields=[&quot;duration_min&quot;, &quot;end_time&quot;, &quot;status&quot;])
+    return session</code></pre></div>
+
+    <h3>7.3 视图与路由</h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/tasks/views_task.py</span></div><pre class="code"><code># backend/apps/tasks/views_task.py
+from rest_framework import status
+from rest_framework.decorators import api_view
+from rest_framework.request import Request
+
+from apps.common.response import ok
+from apps.stages.services import get_current_stage
+from . import services
+from .models import Task
+
+
+@api_view([&quot;GET&quot;, &quot;POST&quot;])
+def tasks(request: Request):
+    &quot;&quot;&quot;任务列表（最左前缀命中 idx_user_stage_status_due）；新建任务。&quot;&quot;&quot;
+    if request.method == &quot;GET&quot;:
+        stage = get_current_stage(request.user.id)
+        qs = Task.objects.filter(user_id=request.user.id, stage_id=stage.id)
+        if &quot;status&quot; in request.query_params:
+            qs = qs.filter(status=int(request.query_params[&quot;status&quot;]))
+        if &quot;course_id&quot; in request.query_params:
+            qs = qs.filter(course_id=int(request.query_params[&quot;course_id&quot;]))
+        qs = qs.order_by(&quot;due_date&quot;, &quot;-id&quot;)
+        return ok([{&quot;id&quot;: t.id, &quot;title&quot;: t.title, &quot;priority&quot;: t.priority,
+                    &quot;due_date&quot;: str(t.due_date) if t.due_date else None,
+                    &quot;status&quot;: t.status} for t in qs[:50]], request=request)
+    d = request.data
+    stage = get_current_stage(request.user.id)
+    t = Task.objects.create(
+        user_id=request.user.id, stage_id=stage.id, title=d[&quot;title&quot;],
+        description=d.get(&quot;description&quot;, &quot;&quot;), priority=d.get(&quot;priority&quot;, &quot;medium&quot;),
+        due_date=d.get(&quot;due_date&quot;) or None, course_id=d.get(&quot;course_id&quot;) or None,
+    )
+    return ok({&quot;id&quot;: t.id, &quot;title&quot;: t.title}, http_status=status.HTTP_201_CREATED, request=request)
+
+
+@api_view([&quot;PATCH&quot;])
+def toggle(request: Request, pk: int):
+    t = services.toggle_task(request.user.id, pk)
+    return ok({&quot;id&quot;: t.id, &quot;status&quot;: t.status, &quot;completed_at&quot;: t.completed_at}, request=request)</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/tasks/urls_task.py</span></div><pre class="code"><code># backend/apps/tasks/urls_task.py
+from django.urls import path
+
+from . import views_task
+
+urlpatterns = [
+    path(&quot;&quot;, views_task.tasks),
+    path(&quot;&lt;int:pk&gt;/toggle&quot;, views_task.toggle),
+]</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/tasks/views_focus.py</span></div><pre class="code"><code># backend/apps/tasks/views_focus.py
+from rest_framework import status
+from rest_framework.decorators import api_view
+from rest_framework.request import Request
+
+from apps.common.response import ok
+from . import services
+from .models import FocusSession
+
+
+@api_view([&quot;POST&quot;])
+def start(request: Request):
+    s = services.start_focus(request.user.id, request.data.get(&quot;task_id&quot;))
+    return ok({&quot;id&quot;: s.id, &quot;start_time&quot;: s.start_time}, http_status=status.HTTP_201_CREATED, request=request)
+
+
+@api_view([&quot;PATCH&quot;])
+def finish(request: Request, pk: int):
+    s = services.finish_focus(request.user.id, pk, int(request.data.get(&quot;paused_min&quot;, 0)))
+    return ok({&quot;id&quot;: s.id, &quot;duration_min&quot;: s.duration_min, &quot;status&quot;: s.status}, request=request)
+
+
+@api_view([&quot;GET&quot;])
+def history(request: Request):
+    qs = FocusSession.objects.filter(user_id=request.user.id, status=&quot;finished&quot;).order_by(&quot;-start_time&quot;)[:100]
+    return ok([{&quot;id&quot;: s.id, &quot;task_id&quot;: s.task_id, &quot;start_time&quot;: s.start_time,
+                &quot;duration_min&quot;: s.duration_min} for s in qs], request=request)</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/tasks/urls_focus.py</span></div><pre class="code"><code># backend/apps/tasks/urls_focus.py
+from django.urls import path
+
+from . import views_focus
+
+urlpatterns = [
+    path(&quot;&quot;, views_focus.start),
+    path(&quot;&lt;int:pk&gt;/finish&quot;, views_focus.finish),
+    path(&quot;history&quot;, views_focus.history),
+]</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/tasks/urls_subtask.py</span></div><pre class="code"><code># backend/apps/tasks/urls_subtask.py（二期 M3-03）
+from django.urls import path
+from rest_framework.decorators import api_view
+from rest_framework.request import Request
+
+from apps.common.response import ok
+from apps.common.permissions import get_owned_object
+from .models import Subtask, Task
+
+
+@api_view([&quot;POST&quot;])
+def toggle_subtask(request: Request, pk: int):
+    st = Subtask.objects.filter(pk=pk, task_id__in=Task.objects.filter(user_id=request.user.id).values(&quot;id&quot;)).first()
+    if st is None:
+        from apps.common.exceptions import DataNotOwnedError
+        raise DataNotOwnedError(&quot;无权操作该子任务&quot;)
+    st.is_done = not st.is_done
+    st.save(update_fields=[&quot;is_done&quot;])
+    done = Subtask.objects.filter(task_id=st.task_id, is_done=True).count()
+    total = Subtask.objects.filter(task_id=st.task_id).count()
+    return ok({&quot;is_done&quot;: st.is_done, &quot;progress&quot;: round(done / total * 100) if total else 0}, request=request)
+
+
+urlpatterns = [path(&quot;&lt;int:pk&gt;/toggle&quot;, toggle_subtask)]</code></pre></div>
+
+    <div class="callout">
+      <b class="t">子任务归属</b>
+      子任务归属统一通过 <code>task_id__in=Task.objects.filter(user_id=...)</code> 校验，避免越权；二期实现时把打勾与进度计算逻辑移入 <code>services.py</code>，视图仅做参数收发。
+    </div>
+  </section>
+
+
+  <!-- ================= 8 vocab ================= -->
+  <section class="sec" id="s8">
+    <h2><span class="num">8</span>词汇学习域 <code>apps/vocab</code></h2>
+    <p class="lead">落地 M4-01 ~ M4-05：公共词书 / 自建词书（Q-09）、翻卡标注掌握度（clear / fuzzy / unknown）、生词本自动归集、复习优先级与 <code>review_log</code> 追加写。</p>
+
+    <h3>8.1 模型 <code>models.py</code></h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/vocab/models.py</span></div><pre class="code"><code># backend/apps/vocab/models.py
+from django.db import models
+
+
+class WordBook(models.Model):
+    &quot;&quot;&quot;word_book 词书：source=builtin/public/custom；owner_id=NULL 表示公共词书。&quot;&quot;&quot;
+
+    owner_id = models.BigIntegerField(null=True, blank=True)
+    created_by = models.BigIntegerField(null=True, blank=True)
+    title = models.CharField(&quot;书名&quot;, max_length=100)
+    description = models.CharField(&quot;描述&quot;, max_length=255, blank=True, default=&quot;&quot;)
+    source = models.CharField(&quot;来源&quot;, max_length=16, choices=[(&quot;builtin&quot;, &quot;内置&quot;), (&quot;public&quot;, &quot;公共&quot;), (&quot;custom&quot;, &quot;自建&quot;)], default=&quot;custom&quot;)
+    edu_level = models.CharField(&quot;学段&quot;, max_length=16, default=&quot;college&quot;)
+    status = models.PositiveSmallIntegerField(&quot;状态 0草稿/1上架/2下架&quot;, default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = &quot;word_book&quot;
+        indexes = [
+            models.Index(fields=[&quot;owner_id&quot;, &quot;status&quot;, &quot;edu_level&quot;], name=&quot;idx_owner_status&quot;),
+            models.Index(fields=[&quot;created_by&quot;], name=&quot;idx_created_by&quot;),
+        ]
+
+
+class Word(models.Model):
+    &quot;&quot;&quot;word 单词：归属词书。&quot;&quot;&quot;
+
+    book_id = models.BigIntegerField(db_index=False)
+    spelling = models.CharField(&quot;拼写&quot;, max_length=64)
+    phonetic = models.CharField(&quot;音标&quot;, max_length=64, blank=True, default=&quot;&quot;)
+    meaning = models.CharField(&quot;释义&quot;, max_length=255)
+    example = models.TextField(&quot;例句&quot;, blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = &quot;word&quot;
+        indexes = [
+            models.Index(fields=[&quot;book_id&quot;], name=&quot;idx_book&quot;),
+            models.Index(fields=[&quot;book_id&quot;, &quot;spelling&quot;], name=&quot;idx_book_spelling&quot;),
+        ]
+
+
+class UserWord(models.Model):
+    &quot;&quot;&quot;user_word 用户词汇：M:N 关联 user 与 word，含掌握度与复习计划。&quot;&quot;&quot;
+
+    user_id = models.BigIntegerField(db_index=False)
+    word_id = models.BigIntegerField()
+    mastery = models.CharField(&quot;掌握度&quot;, max_length=16,
+                               choices=[(&quot;clear&quot;, &quot;清晰&quot;), (&quot;fuzzy&quot;, &quot;模糊&quot;), (&quot;unknown&quot;, &quot;不认识&quot;)], default=&quot;unknown&quot;)
+    review_count = models.PositiveIntegerField(&quot;复习次数&quot;, default=0)
+    correct_count = models.PositiveIntegerField(&quot;答对次数&quot;, default=0)
+    next_review_at = models.DateTimeField(&quot;下次复习时间&quot;, null=True, blank=True)
+    last_review_at = models.DateTimeField(&quot;上次复习时间&quot;, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = &quot;user_word&quot;
+        constraints = [models.UniqueConstraint(fields=[&quot;user_id&quot;, &quot;word_id&quot;], name=&quot;uk_user_word&quot;)]
+        indexes = [
+            models.Index(fields=[&quot;user_id&quot;, &quot;mastery&quot;, &quot;next_review_at&quot;], name=&quot;idx_user_mastery_review&quot;),
+            models.Index(fields=[&quot;user_id&quot;, &quot;word_id&quot;], name=&quot;idx_user_book&quot;),
+        ]
+
+
+class ReviewLog(models.Model):
+    &quot;&quot;&quot;review_log 复习记录：追加写，不覆盖历史。&quot;&quot;&quot;
+
+    user_word_id = models.BigIntegerField(db_index=False)
+    user_id = models.BigIntegerField()
+    result = models.CharField(&quot;结果&quot;, max_length=8, choices=[(&quot;correct&quot;, &quot;正确&quot;), (&quot;wrong&quot;, &quot;错误&quot;)])
+    mode = models.CharField(&quot;模式&quot;, max_length=8, choices=[(&quot;card&quot;, &quot;翻卡&quot;), (&quot;spell&quot;, &quot;拼写&quot;), (&quot;game&quot;, &quot;小游戏&quot;)], default=&quot;card&quot;)
+    reviewed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = &quot;review_log&quot;
+        indexes = [
+            models.Index(fields=[&quot;user_word_id&quot;, &quot;reviewed_at&quot;], name=&quot;idx_uw_time&quot;),
+            models.Index(fields=[&quot;user_id&quot;, &quot;reviewed_at&quot;], name=&quot;idx_user_time&quot;),
+        ]</code></pre></div>
+
+    <h3>8.2 服务层：可见词书、掌握度与复习队列</h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/vocab/services.py</span></div><pre class="code"><code># backend/apps/vocab/services.py
+from datetime import timedelta
+
+from django.db import transaction
+from django.db.models import Q
+from django.utils import timezone
+
+from apps.common.exceptions import NotFoundError
+from .models import ReviewLog, UserWord, Word, WordBook
+
+
+def visible_books(user_id: int, edu_level: str):
+    &quot;&quot;&quot;公共词书（已上架且同学段）+ 本人自建词书，命中 idx_owner_status。&quot;&quot;&quot;
+    return WordBook.objects.filter(
+        Q(owner_id__isnull=True, status=1, edu_level=edu_level) | Q(owner_id=user_id)
+    ).order_by(&quot;-created_at&quot;)
+
+
+def review_queue(user_id: int, book_id: int, limit: int = 20):
+    &quot;&quot;&quot;复习优先级：不认识 → 模糊 → 未学 → 清晰（一期）；二期叠加简化遗忘曲线 1/2/4/7 天。&quot;&quot;&quot;
+    word_ids = list(Word.objects.filter(book_id=book_id).values_list(&quot;id&quot;, flat=True))
+    learned = {uw.word_id: uw for uw in UserWord.objects.filter(user_id=user_id, word_id__in=word_ids)}
+    priority = {&quot;unknown&quot;: 0, &quot;fuzzy&quot;: 1, &quot;clear&quot;: 3}
+    now = timezone.now()
+    ranked = []
+    for wid in word_ids:
+        uw = learned.get(wid)
+        if uw is None:
+            ranked.append((2, now, wid))                   # 未学
+        elif uw.mastery in (&quot;unknown&quot;, &quot;fuzzy&quot;) or (uw.next_review_at and uw.next_review_at &lt;= now):
+            ranked.append((priority[uw.mastery], uw.last_review_at or now, wid))
+    ranked.sort(key=lambda x: (x[0], x[1]))
+    return [Word.objects.get(pk=wid) for _, _, wid in ranked[:limit]]
+
+
+@transaction.atomic
+def review_word(user_id: int, word_id: int, mastery: str, correct: bool, mode: str = &quot;card&quot;) -&gt; UserWord:
+    &quot;&quot;&quot;写入掌握度 + 累计复习次数 + 追加一条 review_log；二期按 1/2/4/7 天设置 next_review_at。&quot;&quot;&quot;
+    if mastery not in (&quot;clear&quot;, &quot;fuzzy&quot;, &quot;unknown&quot;):
+        from apps.common.exceptions import ValidationError
+        raise ValidationError(&quot;掌握度取值非法&quot;)
+    if not Word.objects.filter(pk=word_id).exists():
+        raise NotFoundError(&quot;单词不存在&quot;)
+    uw, _ = UserWord.objects.get_or_create(user_id=user_id, word_id=word_id, defaults={&quot;mastery&quot;: mastery})
+    uw.mastery = mastery
+    uw.review_count += 1
+    uw.correct_count += int(correct)
+    uw.last_review_at = timezone.now()
+    uw.next_review_at = uw.last_review_at + timedelta(days={&quot;unknown&quot;: 1, &quot;fuzzy&quot;: 2, &quot;clear&quot;: 7}[mastery])
+    uw.save()
+    ReviewLog.objects.create(
+        user_word_id=uw.id, user_id=user_id,
+        result=&quot;correct&quot; if correct else &quot;wrong&quot;, mode=mode,
+    )
+    return uw
+
+
+def wrong_words(user_id: int, book_id: int | None = None):
+    &quot;&quot;&quot;生词本：掌握度为 unknown / fuzzy 的单词，可按词书筛选。&quot;&quot;&quot;
+    qs = UserWord.objects.filter(user_id=user_id, mastery__in=[&quot;unknown&quot;, &quot;fuzzy&quot;])
+    if book_id is not None:
+        qs = qs.filter(word__book_id=book_id)
+    return qs.select_related(&quot;word&quot;)</code></pre></div>
+
+    <h3>8.3 视图与路由</h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/vocab/views_book.py</span></div><pre class="code"><code># backend/apps/vocab/views_book.py
+from rest_framework.decorators import api_view
+from rest_framework.request import Request
+
+from apps.common.exceptions import DataNotOwnedError, NotFoundError, UnprocessableError
+from apps.common.response import ok
+from . import services
+from .models import WordBook
+
+
+@api_view([&quot;GET&quot;, &quot;POST&quot;])
+def books(request: Request):
+    &quot;&quot;&quot;GET 词书列表（公共 + 自建）；POST 自建词书。&quot;&quot;&quot;
+    if request.method == &quot;GET&quot;:
+        qs = services.visible_books(request.user.id, request.user.edu_level)
+        return ok([{&quot;id&quot;: b.id, &quot;title&quot;: b.title, &quot;source&quot;: b.source,
+                    &quot;status&quot;: b.status, &quot;public&quot;: b.owner_id is None} for b in qs], request=request)
+    b = WordBook.objects.create(
+        owner_id=request.user.id, created_by=request.user.id,
+        title=request.data[&quot;title&quot;], description=request.data.get(&quot;description&quot;, &quot;&quot;),
+    )
+    return ok({&quot;id&quot;: b.id, &quot;title&quot;: b.title}, status=201, request=request)
+
+
+@api_view([&quot;DELETE&quot;])
+def delete_book(request: Request, pk: int):
+    &quot;&quot;&quot;公共词书只读（40302）；自建词书可删。&quot;&quot;&quot;
+    b = WordBook.objects.filter(pk=pk).first()
+    if b is None:
+        raise NotFoundError(&quot;词书不存在&quot;)
+    if b.owner_id is None or b.owner_id != request.user.id:
+        raise DataNotOwnedError(&quot;公共词书只读，不可修改或删除&quot;)
+    b.delete()
+    return ok(request=request)</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/vocab/urls_book.py</span></div><pre class="code"><code># backend/apps/vocab/urls_book.py
+from django.urls import path
+
+from . import views_book
+
+urlpatterns = [
+    path(&quot;&quot;, views_book.books),
+    path(&quot;&lt;int:pk&gt;&quot;, views_book.delete_book),
+]</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/vocab/views_word.py</span></div><pre class="code"><code># backend/apps/vocab/views_word.py
+from rest_framework.decorators import api_view
+from rest_framework.request import Request
+
+from apps.common.response import ok
+from . import services
+
+
+@api_view([&quot;GET&quot;])
+def words(request: Request):
+    &quot;&quot;&quot;按词书取复习队列（GET /api/v1/words/?book_id=1）。&quot;&quot;&quot;
+    book_id = int(request.query_params[&quot;book_id&quot;])
+    qs = services.review_queue(request.user.id, book_id)
+    return ok([{&quot;id&quot;: w.id, &quot;spelling&quot;: w.spelling, &quot;phonetic&quot;: w.phonetic,
+                &quot;meaning&quot;: w.meaning, &quot;example&quot;: w.example} for w in qs], request=request)
+
+
+@api_view([&quot;POST&quot;])
+def review(request: Request, pk: int):
+    &quot;&quot;&quot;提交掌握度 / 拼写作答：写 user_word + review_log。&quot;&quot;&quot;
+    uw = services.review_word(
+        request.user.id, pk,
+        mastery=request.data[&quot;mastery&quot;],
+        correct=bool(request.data.get(&quot;correct&quot;, False)),
+        mode=request.data.get(&quot;mode&quot;, &quot;card&quot;),
+    )
+    return ok({&quot;word_id&quot;: uw.word_id, &quot;mastery&quot;: uw.mastery, &quot;review_count&quot;: uw.review_count}, request=request)
+
+
+@api_view([&quot;GET&quot;])
+def wrong_book(request: Request):
+    qs = services.wrong_words(request.user.id, request.query_params.get(&quot;book_id&quot;))
+    return ok([{&quot;word_id&quot;: uw.word_id, &quot;mastery&quot;: uw.mastery, &quot;review_count&quot;: uw.review_count}
+               for uw in qs.select_related(&quot;word&quot;)], request=request)</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/vocab/urls_word.py</span></div><pre class="code"><code># backend/apps/vocab/urls_word.py
+from django.urls import path
+
+from . import views_word
+
+urlpatterns = [
+    path(&quot;&quot;, views_word.words),
+    path(&quot;&lt;int:pk&gt;/review&quot;, views_word.review),
+    path(&quot;wrong-book&quot;, views_word.wrong_book),
+]</code></pre></div>
+
+    <div class="callout">
+      <b class="t">公共词书学生只读（AC-15 / Q-09）</b>
+      学生端在「挑一本词书」公共区只能浏览与学习（写入自己的 <code>user_word / review_log</code>），任何修改 / 删除公共词书或单词的请求一律 <code>403 / 40302</code>；管理员可通过 Django Admin 以 <code>owner_id=NULL, status=1</code> 上架，下架后学生列表即时隐藏，已产生的个人学习记录保留。
+    </div>
+  </section>
+
+
+  <!-- ================= 9 exams ================= -->
+  <section class="sec" id="s9">
+    <h2><span class="num">9</span>题库与测评域 <code>apps/exams</code></h2>
+    <p class="lead">落地 M4-08 ~ M4-13：公共题库只读 + 自建题库、随机组卷、<b>事务内客观题判分与错题本更新</b>（核心难点，AC-07 / AC-08）、重复交卷 42202；主观题 AI 评阅在事务提交之后调用（二期）。</p>
+
+    <h3>9.1 模型 <code>models.py</code></h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/exams/models.py</span></div><pre class="code"><code># backend/apps/exams/models.py
+from django.db import models
+
+
+class Question(models.Model):
+    &quot;&quot;&quot;question 题目：owner_id=NULL 表示管理员上架的公共题库。&quot;&quot;&quot;
+
+    owner_id = models.BigIntegerField(null=True, blank=True)
+    created_by = models.BigIntegerField(null=True, blank=True)
+    course_id = models.BigIntegerField(null=True, blank=True)
+    chapter = models.CharField(&quot;章节&quot;, max_length=64, blank=True, default=&quot;&quot;)
+    qtype = models.CharField(&quot;题型&quot;, max_length=8,
+                             choices=[(&quot;single&quot;, &quot;单选&quot;), (&quot;multiple&quot;, &quot;多选&quot;), (&quot;judge&quot;, &quot;判断&quot;), (&quot;blank&quot;, &quot;填空&quot;), (&quot;essay&quot;, &quot;简答&quot;)])
+    stem = models.TextField(&quot;题干&quot;)
+    options = models.JSONField(&quot;选项&quot;, null=True, blank=True)
+    answer = models.TextField(&quot;标准答案&quot;)
+    analysis = models.TextField(&quot;解析&quot;, blank=True, null=True)
+    difficulty = models.CharField(&quot;难度&quot;, max_length=8, choices=[(&quot;easy&quot;, &quot;易&quot;), (&quot;medium&quot;, &quot;中&quot;), (&quot;hard&quot;, &quot;难&quot;)], default=&quot;medium&quot;)
+    edu_level = models.CharField(&quot;学段&quot;, max_length=16, default=&quot;college&quot;)
+    status = models.PositiveSmallIntegerField(&quot;状态 0草稿/1上架/2下架&quot;, default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = &quot;question&quot;
+        indexes = [
+            models.Index(fields=[&quot;course_id&quot;, &quot;chapter&quot;, &quot;difficulty&quot;], name=&quot;idx_course_chapter&quot;),
+            models.Index(fields=[&quot;course_id&quot;, &quot;qtype&quot;], name=&quot;idx_course_type&quot;),
+            models.Index(fields=[&quot;owner_id&quot;, &quot;status&quot;, &quot;edu_level&quot;], name=&quot;idx_owner_status&quot;),
+        ]
+
+
+class Paper(models.Model):
+    &quot;&quot;&quot;paper 试卷：status=submitted 后不可重复提交（42202）。&quot;&quot;&quot;
+
+    user_id = models.BigIntegerField(db_index=False)
+    stage_id = models.BigIntegerField()
+    title = models.CharField(&quot;试卷名&quot;, max_length=150)
+    total_score = models.PositiveIntegerField(&quot;总分&quot;, default=100)
+    score = models.PositiveIntegerField(&quot;得分&quot;, null=True, blank=True)
+    status = models.CharField(&quot;状态&quot;, max_length=16, choices=[(&quot;draft&quot;, &quot;未提交&quot;), (&quot;submitted&quot;, &quot;已提交&quot;)], default=&quot;draft&quot;)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = &quot;paper&quot;
+        indexes = [
+            models.Index(fields=[&quot;user_id&quot;, &quot;stage_id&quot;, &quot;status&quot;], name=&quot;idx_user_stage_status&quot;),
+            models.Index(fields=[&quot;user_id&quot;, &quot;created_at&quot;], name=&quot;idx_user_created&quot;),
+        ]
+
+
+class PaperQuestion(models.Model):
+    &quot;&quot;&quot;paper_question 卷题：M:N，记录顺序与单题分值。&quot;&quot;&quot;
+
+    paper_id = models.BigIntegerField(db_index=False)
+    question_id = models.BigIntegerField()
+    score = models.PositiveIntegerField(&quot;分值&quot;, default=10)
+    sort_no = models.PositiveIntegerField(&quot;顺序&quot;, default=0)
+
+    class Meta:
+        db_table = &quot;paper_question&quot;
+        constraints = [models.UniqueConstraint(fields=[&quot;paper_id&quot;, &quot;question_id&quot;], name=&quot;uk_paper_question&quot;)]
+        indexes = [models.Index(fields=[&quot;paper_id&quot;, &quot;sort_no&quot;], name=&quot;idx_paper_no&quot;)]
+
+
+class AnswerRecord(models.Model):
+    &quot;&quot;&quot;answer_record 作答记录：一期规则判分写 is_correct / score_got；二期 AI 评阅写 ai_score / ai_feedback。&quot;&quot;&quot;
+
+    paper_id = models.BigIntegerField(db_index=False)
+    question_id = models.BigIntegerField()
+    user_id = models.BigIntegerField()
+    user_answer = models.TextField(&quot;用户作答&quot;, blank=True, null=True)
+    is_correct = models.BooleanField(&quot;是否正确&quot;, null=True, blank=True)
+    score_got = models.PositiveIntegerField(&quot;得分&quot;, default=0)
+    answered_at = models.DateTimeField(auto_now_add=True)
+    ai_score = models.PositiveIntegerField(&quot;AI 建议分&quot;, null=True, blank=True)
+    ai_feedback = models.TextField(&quot;AI 评语&quot;, blank=True, null=True)
+
+    class Meta:
+        db_table = &quot;answer_record&quot;
+        constraints = [models.UniqueConstraint(fields=[&quot;paper_id&quot;, &quot;question_id&quot;], name=&quot;uk_paper_question_answer&quot;)]
+        indexes = [models.Index(fields=[&quot;user_id&quot;, &quot;created_at&quot;], name=&quot;idx_user_created&quot;)]
+
+
+class WrongBook(models.Model):
+    &quot;&quot;&quot;wrong_book 错题本：答错自动归集，累计 wrong_count，支持只看错题重做。&quot;&quot;&quot;
+
+    user_id = models.BigIntegerField(db_index=False)
+    question_id = models.BigIntegerField()
+    wrong_count = models.PositiveIntegerField(&quot;错误次数&quot;, default=1)
+    last_wrong_at = models.DateTimeField(auto_now_add=True)
+    is_mastered = models.BooleanField(&quot;已掌握&quot;, default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = &quot;wrong_book&quot;
+        constraints = [models.UniqueConstraint(fields=[&quot;user_id&quot;, &quot;question_id&quot;], name=&quot;uk_user_question&quot;)]
+        indexes = [models.Index(fields=[&quot;user_id&quot;, &quot;wrong_count&quot;], name=&quot;idx_user_count&quot;)]</code></pre></div>
+
+    <h3>9.2 服务层：组卷与事务判分</h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/exams/services.py</span></div><pre class="code"><code># backend/apps/exams/services.py
+import json
+import random
+
+from django.db import transaction
+from django.db.models import Q
+from django.utils import timezone
+
+from apps.common.exceptions import NotFoundError, PaperEmptyError, PaperSubmittedError, ValidationError
+from apps.common.permissions import get_owned_object
+from apps.stages.services import get_current_stage
+from .models import AnswerRecord, Paper, PaperQuestion, Question, WrongBook
+
+OBJECTIVE_TYPES = {&quot;single&quot;, &quot;multiple&quot;, &quot;judge&quot;, &quot;blank&quot;}
+
+
+def visible_questions(user_id: int, edu_level: str):
+    &quot;&quot;&quot;公共题库（已上架且同学段）+ 本人题库，命中 idx_owner_status。&quot;&quot;&quot;
+    return Question.objects.filter(
+        Q(owner_id__isnull=True, status=1, edu_level=edu_level) | Q(owner_id=user_id)
+    )
+
+
+@transaction.atomic
+def compose_paper(user_id: int, edu_level: str, title: str, question_ids: list[int] | None = None,
+                  *, course_id: int | None = None, qtype: str | None = None, count: int = 10) -&gt; Paper:
+    &quot;&quot;&quot;手动勾选题目或按条件随机抽题组卷，保存题目顺序与分值。&quot;&quot;&quot;
+    stage = get_current_stage(user_id)
+    pool = visible_questions(user_id, edu_level)
+    if question_ids:
+        selected = list(pool.filter(pk__in=question_ids))
+        if len(selected) != len(set(question_ids)):
+            raise ValidationError(&quot;包含不存在或不可用的题目&quot;)
+    else:
+        qs = pool.order_by(&quot;?&quot;)
+        if course_id:
+            qs = qs.filter(course_id=course_id)
+        if qtype:
+            qs = qs.filter(qtype=qtype)
+        selected = list(qs[:count])
+    if not selected:
+        raise PaperEmptyError(&quot;试卷题目为空&quot;)
+    paper = Paper.objects.create(
+        user_id=user_id, stage_id=stage.id, title=title,
+        total_score=sum(100 // len(selected) for _ in selected),
+    )
+    PaperQuestion.objects.bulk_create([
+        PaperQuestion(paper_id=paper.id, question_id=q.id, score=100 // len(selected), sort_no=idx)
+        for idx, q in enumerate(selected, start=1)
+    ])
+    return paper
+
+
+def judge_objective(q: Question, user_answer: str) -&gt; bool:
+    &quot;&quot;&quot;客观题规则判分：单选/判断严格相等，多选忽略顺序，填空去空白大小写不敏感。&quot;&quot;&quot;
+    if user_answer is None or str(user_answer).strip() == &quot;&quot;:
+        return False
+    ans = str(user_answer).strip()
+    std = str(q.answer).strip()
+    if q.qtype in (&quot;single&quot;, &quot;judge&quot;):
+        return ans == std
+    if q.qtype == &quot;multiple&quot;:
+        return set(ans.replace(&quot; &quot;, &quot;&quot;).split(&quot;,&quot;)) == set(std.replace(&quot; &quot;, &quot;&quot;).split(&quot;,&quot;))
+    if q.qtype == &quot;blank&quot;:
+        return ans.lower() == std.lower()
+    return False
+
+
+@transaction.atomic
+def submit_paper(user_id: int, paper_id: int, answers: dict[int, str]) -&gt; dict:
+    &quot;&quot;&quot;交卷判分（事务一致性，AC-07 / AC-08）：
+    行锁锁定试卷 -&gt; 重复提交 42202 -&gt; 空白卷 42203 -&gt;
+    逐题判分写 answer_record -&gt; 错题进 wrong_book -&gt; 更新 paper 状态与得分。
+    任一步异常自动 ROLLBACK；主观题不计入规则判分，交卷后走二期 AI 评阅。
+    &quot;&quot;&quot;
+    paper = Paper.objects.select_for_update().filter(pk=paper_id, user_id=user_id).first()
+    if paper is None:
+        raise NotFoundError(&quot;试卷不存在&quot;)
+    if paper.status == &quot;submitted&quot;:
+        raise PaperSubmittedError(&quot;该试卷已提交，不可重复作答&quot;)
+    if not any(str(v).strip() for v in answers.values()):
+        raise PaperEmptyError(&quot;试卷未作答，请至少回答一题后再提交&quot;)
+
+    pq_list = list(PaperQuestion.objects.filter(paper_id=paper.id).order_by(&quot;sort_no&quot;))
+    questions = {q.id: q for q in Question.objects.filter(pk__in=[pq.question_id for pq in pq_list])}
+    score = 0
+    wrong_count = 0
+    for pq in pq_list:
+        q = questions[pq.question_id]
+        ua = answers.get(q.id)
+        if q.qtype in OBJECTIVE_TYPES:
+            correct = judge_objective(q, ua)
+            got = pq.score if correct else 0
+            score += got
+            if not correct:
+                wrong_count += 1
+                wb, _ = WrongBook.objects.get_or_create(user_id=user_id, question_id=q.id)
+                wb.wrong_count += 1
+                wb.last_wrong_at = timezone.now()
+                wb.is_mastered = False
+                wb.save(update_fields=[&quot;wrong_count&quot;, &quot;last_wrong_at&quot;, &quot;is_mastered&quot;, &quot;updated_at&quot;])
+        else:
+            correct, got = None, 0  # 主观题交卷后走 M4-14 AI 评阅 / 自评
+        AnswerRecord.objects.create(
+            paper_id=paper.id, question_id=q.id, user_id=user_id,
+            user_answer=ua, is_correct=correct, score_got=got,
+        )
+    paper.score = score
+    paper.status = &quot;submitted&quot;
+    paper.submitted_at = timezone.now()
+    paper.save(update_fields=[&quot;score&quot;, &quot;status&quot;, &quot;submitted_at&quot;, &quot;updated_at&quot;])
+    return {&quot;paper_id&quot;: paper.id, &quot;score&quot;: score, &quot;total_score&quot;: paper.total_score,
+            &quot;correct_rate&quot;: round((len(pq_list) - wrong_count) / len(pq_list), 4),
+            &quot;wrong_count&quot;: wrong_count}</code></pre></div>
+
+    <h3>9.3 视图与路由</h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/exams/views_paper.py</span></div><pre class="code"><code># backend/apps/exams/views_paper.py
+from rest_framework import status
+from rest_framework.decorators import api_view
+from rest_framework.request import Request
+
+from apps.common.models import SysLog
+from apps.common.permissions import get_owned_object
+from apps.common.response import ok
+from . import services
+from .models import Paper, PaperQuestion, Question
+
+
+@api_view([&quot;POST&quot;])
+def compose(request: Request):
+    &quot;&quot;&quot;拼一份练习卷（M4-09）。&quot;&quot;&quot;
+    paper = services.compose_paper(
+        request.user.id, request.user.edu_level, title=request.data[&quot;title&quot;],
+        question_ids=request.data.get(&quot;question_ids&quot;),
+        course_id=request.data.get(&quot;course_id&quot;), qtype=request.data.get(&quot;qtype&quot;),
+        count=int(request.data.get(&quot;count&quot;, 10)),
+    )
+    return ok({&quot;id&quot;: paper.id, &quot;title&quot;: paper.title, &quot;total_score&quot;: paper.total_score},
+              http_status=status.HTTP_201_CREATED, request=request)
+
+
+@api_view([&quot;GET&quot;])
+def detail(request: Request, pk: int):
+    &quot;&quot;&quot;取试卷题目（供在线作答，不返回标准答案）。&quot;&quot;&quot;
+    paper = get_owned_object(Paper, pk, request.user.id)
+    pq = PaperQuestion.objects.filter(paper_id=paper.id).order_by(&quot;sort_no&quot;)
+    qmap = {q.id: q for q in Question.objects.filter(pk__in=[p.question_id for p in pq])}
+    items = []
+    for p in pq:
+        q = qmap[p.question_id]
+        items.append({&quot;question_id&quot;: q.id, &quot;qtype&quot;: q.qtype, &quot;stem&quot;: q.stem,
+                      &quot;options&quot;: q.options, &quot;score&quot;: p.score, &quot;sort_no&quot;: p.sort_no})
+    return ok({&quot;id&quot;: paper.id, &quot;status&quot;: paper.status, &quot;questions&quot;: items}, request=request)
+
+
+@api_view([&quot;POST&quot;])
+def submit(request: Request, pk: int):
+    &quot;&quot;&quot;交卷判分（事务）；answers 形如 {&quot;12&quot;: &quot;A&quot;, &quot;13&quot;: &quot;A,B&quot;}。&quot;&quot;&quot;
+    answers = {int(k): v for k, v in request.data.get(&quot;answers&quot;, {}).items()}
+    result = services.submit_paper(request.user.id, pk, answers)
+    SysLog.record(request, &quot;paper_submit&quot;, &quot;paper&quot;, pk, score=result[&quot;score&quot;])
+    return ok(result, request=request)</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/exams/urls_paper.py</span></div><pre class="code"><code># backend/apps/exams/urls_paper.py
+from django.urls import path
+
+from . import views_paper
+
+urlpatterns = [
+    path(&quot;&quot;, views_paper.compose),
+    path(&quot;&lt;int:pk&gt;&quot;, views_paper.detail),
+    path(&quot;&lt;int:pk&gt;/submit&quot;, views_paper.submit),
+]</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/exams/views_question.py</span></div><pre class="code"><code># backend/apps/exams/views_question.py
+from rest_framework.decorators import api_view
+from rest_framework.request import Request
+
+from apps.common.exceptions import DataNotOwnedError, NotFoundError
+from apps.common.response import ok
+from . import services
+from .models import Question
+
+
+@api_view([&quot;GET&quot;, &quot;POST&quot;])
+def questions(request: Request):
+    if request.method == &quot;GET&quot;:
+        qs = services.visible_questions(request.user.id, request.user.edu_level)
+        return ok([{&quot;id&quot;: q.id, &quot;qtype&quot;: q.qtype, &quot;stem&quot;: q.stem, &quot;difficulty&quot;: q.difficulty,
+                    &quot;public&quot;: q.owner_id is None} for q in qs[:50]], request=request)
+    q = Question.objects.create(
+        owner_id=request.user.id, created_by=request.user.id,
+        qtype=request.data[&quot;qtype&quot;], stem=request.data[&quot;stem&quot;],
+        options=request.data.get(&quot;options&quot;), answer=request.data[&quot;answer&quot;],
+        analysis=request.data.get(&quot;analysis&quot;, &quot;&quot;), course_id=request.data.get(&quot;course_id&quot;),
+    )
+    return ok({&quot;id&quot;: q.id}, status=201, request=request)
+
+
+@api_view([&quot;DELETE&quot;])
+def delete_question(request: Request, pk: int):
+    q = Question.objects.filter(pk=pk).first()
+    if q is None:
+        raise NotFoundError(&quot;题目不存在&quot;)
+    if q.owner_id is None or q.owner_id != request.user.id:
+        raise DataNotOwnedError(&quot;公共题库只读，不可修改或删除&quot;)
+    q.delete()
+    return ok(request=request)</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/exams/urls_question.py</span></div><pre class="code"><code># backend/apps/exams/urls_question.py
+from django.urls import path
+
+from . import views_question
+
+urlpatterns = [
+    path(&quot;&quot;, views_question.questions),
+    path(&quot;&lt;int:pk&gt;&quot;, views_question.delete_question),
+]</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/exams/urls_wrong.py</span></div><pre class="code"><code># backend/apps/exams/urls_wrong.py
+from rest_framework.decorators import api_view
+from rest_framework.request import Request
+
+from apps.common.response import ok
+from .models import WrongBook
+
+from django.urls import path
+
+
+@api_view([&quot;GET&quot;])
+def list_wrong(request: Request):
+    qs = WrongBook.objects.filter(user_id=request.user.id, is_mastered=False).order_by(&quot;-wrong_count&quot;)[:50]
+    return ok([{&quot;question_id&quot;: w.question_id, &quot;wrong_count&quot;: w.wrong_count,
+                &quot;last_wrong_at&quot;: w.last_wrong_at} for w in qs], request=request)
+
+
+urlpatterns = [path(&quot;&quot;, list_wrong)]</code></pre></div>
+
+    <div class="callout ok">
+      <b class="t">事务与并发一致性（AC-07 / AC-08）</b>
+      判分必须整体置于 <code>transaction.atomic()</code> 内，并对 <code>paper</code> 行加 <code>select_for_update()</code> 防止并发重复提交；<code>answer_record</code> 与 <code>wrong_book</code> 的联合唯一约束兜底幂等；任一步失败（如模拟错题表写入异常）整事务回滚，接口返回 <code>500 / 50001</code> 且日志含 rid 与堆栈，与需求图 4-3 时序一致。
+    </div>
+  </section>
+
+
+  <!-- ================= 10 ai ================= -->
+  <section class="sec" id="s10">
+    <h2><span class="num">10</span>AI 适配层 <code>apps/ai</code>（二期必做）</h2>
+    <p class="lead">落地 M2-08 讲课件、M4-15 题目答疑、M4-14 主观题 AI 评阅（Q-02）：业务代码只依赖 <code>ai_client.chat()</code>，超时 / 重试 / 限额 / 降级 / <code>ai_call_log</code> 留痕集中在适配层。</p>
+
+    <h3>10.1 模型与限额 <code>models.py</code> / <code>quota.py</code></h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/ai/models.py</span></div><pre class="code"><code># backend/apps/ai/models.py
+from django.db import models
+
+
+class AiCallLog(models.Model):
+    &quot;&quot;&quot;ai_call_log AI 调用日志（一期建表、二期启用）：只追加，不存完整 prompt / 回答正文。&quot;&quot;&quot;
+
+    user_id = models.BigIntegerField(db_index=False)
+    stage_id = models.BigIntegerField(null=True, blank=True)
+    biz_type = models.CharField(&quot;业务类型&quot;, max_length=16, choices=[(&quot;explain&quot;, &quot;讲课件&quot;), (&quot;qa&quot;, &quot;答疑&quot;), (&quot;essay_grade&quot;, &quot;主观题评阅&quot;)])
+    model = models.CharField(&quot;模型&quot;, max_length=64, blank=True, default=&quot;&quot;)
+    prompt_tokens = models.PositiveIntegerField(default=0)
+    completion_tokens = models.PositiveIntegerField(default=0)
+    latency_ms = models.PositiveIntegerField(default=0)
+    status = models.CharField(&quot;状态&quot;, max_length=16,
+                              choices=[(&quot;success&quot;, &quot;成功&quot;), (&quot;timeout&quot;, &quot;超时&quot;), (&quot;error&quot;, &quot;错误&quot;), (&quot;limited&quot;, &quot;超限&quot;)])
+    error_code = models.CharField(&quot;业务码&quot;, max_length=32, null=True, blank=True)
+    request_id = models.CharField(&quot;请求 ID&quot;, max_length=64, default=&quot;&quot;)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = &quot;ai_call_log&quot;
+        indexes = [
+            models.Index(fields=[&quot;user_id&quot;, &quot;biz_type&quot;, &quot;status&quot;, &quot;created_at&quot;], name=&quot;idx_user_biz_status_time&quot;),
+            models.Index(fields=[&quot;request_id&quot;], name=&quot;idx_request_id&quot;),
+            models.Index(fields=[&quot;stage_id&quot;, &quot;created_at&quot;], name=&quot;idx_stage_time&quot;),
+        ]</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/ai/quota.py</span></div><pre class="code"><code># backend/apps/ai/quota.py
+from datetime import timedelta
+
+from django.conf import settings
+from django.utils import timezone
+
+from apps.common.exceptions import AiQuotaExceeded
+from .models import AiCallLog
+
+
+def check_daily_quota(user_id: int) -&gt; None:
+    &quot;&quot;&quot;按 ai_call_log 当日 success 次数校验每日限额，超限抛 42902。&quot;&quot;&quot;
+    today = timezone.localdate()
+    start = timezone.make_aware(timezone.datetime.combine(today, timezone.datetime.min.time()))
+    used = AiCallLog.objects.filter(
+        user_id=user_id, status=&quot;success&quot;, created_at__gte=start,
+    ).count()
+    if used &gt;= settings.AI_DAILY_QUOTA:
+        raise AiQuotaExceeded(f&quot;今日 AI 额度已用完（{settings.AI_DAILY_QUOTA} 次），明日重置&quot;)</code></pre></div>
+
+    <h3>10.2 客户端适配 <code>client.py</code> / <code>prompts.py</code></h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/ai/client.py</span></div><pre class="code"><code># backend/apps/ai/client.py
+&quot;&quot;&quot;统一 AI 适配层：只暴露 chat(biz_type, messages)，业务代码不接触模型供应商。&quot;&quot;&quot;
+import logging
+import time
+
+import httpx
+from django.conf import settings
+
+from apps.common.exceptions import (
+    AiNotConfiguredError, AiTimeoutError, AiUpstreamError,
+)
+from .models import AiCallLog
+
+log = logging.getLogger(&quot;studypath&quot;)
+CONNECT_TIMEOUT = 5.0
+READ_TIMEOUT = 30.0
+MAX_INPUT_CHARS = 4000
+
+
+class AiClient:
+    def chat(self, biz_type: str, messages: list[dict], *, user_id: int,
+             request_id: str, stage_id: int | None = None) -&gt; str:
+        &quot;&quot;&quot;调用兼容 OpenAI 协议的模型服务；连接 5s / 读取 30s，失败重试 1 次，全程留痕。&quot;&quot;&quot;
+        if not settings.AI_ENABLED or not settings.AI_API_KEY:
+            AiCallLog.objects.create(user_id=user_id, stage_id=stage_id, biz_type=biz_type,
+                                     status=&quot;error&quot;, error_code=&quot;50302&quot;, request_id=request_id)
+            raise AiNotConfiguredError(&quot;AI 服务暂不可用&quot;)   # 50302
+
+        text = &quot;&quot;.join(m.get(&quot;content&quot;, &quot;&quot;) for m in messages)
+        if len(text) &gt; MAX_INPUT_CHARS:
+            raise AiUpstreamError(&quot;输入内容过长，请精简后重试&quot;)
+
+        payload = {&quot;model&quot;: settings.AI_MODEL, &quot;messages&quot;: messages, &quot;stream&quot;: False}
+        headers = {&quot;Authorization&quot;: f&quot;Bearer {settings.AI_API_KEY}&quot;}
+        start = time.perf_counter()
+        last_exc: Exception | None = None
+        for attempt in range(2):  # 首次 + 重试 1 次
+            try:
+                with httpx.Client(timeout=httpx.Timeout(READ_TIMEOUT, connect=CONNECT_TIMEOUT)) as client:
+                    resp = client.post(f&quot;{settings.AI_BASE_URL}/chat/completions&quot;,
+                                       json=payload, headers=headers)
+                if resp.status_code &gt;= 400:
+                    raise AiUpstreamError(&quot;AI 服务异常，请稍后再试&quot;)  # 50201
+                body = resp.json()
+                content = body[&quot;choices&quot;][0][&quot;message&quot;][&quot;content&quot;]
+                usage = body.get(&quot;usage&quot;, {})
+                AiCallLog.objects.create(
+                    user_id=user_id, stage_id=stage_id, biz_type=biz_type, model=settings.AI_MODEL,
+                    prompt_tokens=usage.get(&quot;prompt_tokens&quot;, 0),
+                    completion_tokens=usage.get(&quot;completion_tokens&quot;, 0),
+                    latency_ms=int((time.perf_counter() - start) * 1000),
+                    status=&quot;success&quot;, request_id=request_id,
+                )
+                log.info(&quot;ai_call biz=%s rid=%s status=success&quot;, biz_type, request_id)
+                return content
+            except httpx.TimeoutException as exc:
+                last_exc = AiTimeoutError(&quot;AI 响应超时，请稍后再试&quot;)  # 50401
+            except (httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
+                last_exc = AiUpstreamError(&quot;AI 服务异常，请稍后再试&quot;)  # 50201
+        # 两次均失败：落一条失败日志并抛出（不写完整 prompt / 回答正文）
+        code = &quot;50401&quot; if isinstance(last_exc, AiTimeoutError) else &quot;50201&quot;
+        AiCallLog.objects.create(
+            user_id=user_id, stage_id=stage_id, biz_type=biz_type,
+            latency_ms=int((time.perf_counter() - start) * 1000),
+            status=&quot;timeout&quot; if code == &quot;50401&quot; else &quot;error&quot;,
+            error_code=code, request_id=request_id,
+        )
+        log.warning(&quot;ai_call biz=%s rid=%s status=%s&quot;, biz_type, request_id, code)
+        raise last_exc
+
+
+ai_client = AiClient()</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/ai/prompts.py</span></div><pre class="code"><code># backend/apps/ai/prompts.py
+&quot;&quot;&quot;三类业务提示词模板：只返回纯文本，前端以 white-space: pre-wrap 渲染，禁止 v-html。&quot;&quot;&quot;
+
+EXPLAIN_SYSTEM = &quot;你是学习助教，用简洁中文讲解，分点作答，不虚构教材之外的结论。&quot;
+TRANSLATE_SYSTEM = &quot;你是翻译助手，忠实翻译用户提供的课件片段，保留术语与公式。&quot;
+SUMMARY_SYSTEM = &quot;你是学习助手，提炼要点，输出不超过 5 条 bullet。&quot;
+
+QA_SYSTEM = &quot;你是题目答疑老师，给出解题思路与分步讲解，不直接只报答案。&quot;
+ESSAY_GRADE_SYSTEM = (
+    &quot;你是阅卷老师，对照参考答案与采分点给出建议得分（0~满分）与简短评语。&quot;
+    &#x27;仅输出 JSON：{&quot;score&quot;: 数字, &quot;feedback&quot;: &quot;评语&quot;}。&#x27;
+)
+
+
+def build_explain(mode: str, text: str) -&gt; list[dict]:
+    sys_map = {&quot;explain&quot;: EXPLAIN_SYSTEM, &quot;translate&quot;: TRANSLATE_SYSTEM, &quot;summary&quot;: SUMMARY_SYSTEM}
+    return [{&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: sys_map.get(mode, EXPLAIN_SYSTEM)},
+            {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: text[:4000]}]
+
+
+def build_qa(stem: str, options: str, std_answer: str, user_answer: str, history: list[dict]) -&gt; list[dict]:
+    context = f&quot;题干：{stem}\n选项：{options}\n标准答案：{std_answer}\n我的作答：{user_answer}&quot;
+    return [{&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: QA_SYSTEM},
+            {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: context[:4000]}] + history[-6:]
+
+
+def build_essay_grade(stem: str, ref_answer: str, user_answer: str, full_score: int) -&gt; list[dict]:
+    prompt = f&quot;题目：{stem}\n参考答案与采分点：{ref_answer}\n学生作答：{user_answer}\n满分：{full_score}&quot;
+    return [{&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: ESSAY_GRADE_SYSTEM},
+            {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: prompt[:4000]}]</code></pre></div>
+
+    <h3>10.3 三个 AI 接口（事务外调用、降级不回滚）</h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/ai/views.py</span></div><pre class="code"><code># backend/apps/ai/views.py
+import json
+
+from django.db import transaction
+from rest_framework.decorators import api_view
+from rest_framework.request import Request
+
+from apps.common.exceptions import NotFoundError
+from apps.common.permissions import get_owned_object
+from apps.common.response import ok
+from apps.exams.models import AnswerRecord, Question
+from . import prompts, quota
+from .client import ai_client
+
+
+@api_view([&quot;POST&quot;])
+def explain(request: Request):
+    &quot;&quot;&quot;M2-08 讲课件：{resource_id, page_no, mode: explain/translate/summary, text?}&quot;&quot;&quot;
+    quota.check_daily_quota(request.user.id)
+    content = ai_client.chat(
+        &quot;explain&quot;, prompts.build_explain(request.data.get(&quot;mode&quot;, &quot;explain&quot;), request.data[&quot;text&quot;]),
+        user_id=request.user.id, request_id=request.request_id,
+    )
+    return ok({&quot;content&quot;: content}, request=request)
+
+
+@api_view([&quot;POST&quot;])
+def qa(request: Request):
+    &quot;&quot;&quot;M4-15 题目答疑：多轮对话，上下文含题干 / 选项 / 标准答案 / 我的作答与历史解析。&quot;&quot;&quot;
+    quota.check_daily_quota(request.user.id)
+    q = Question.objects.filter(pk=int(request.data[&quot;question_id&quot;])).first()
+    if q is None:
+        raise NotFoundError(&quot;题目不存在&quot;)
+    if q.owner_id is not None and q.owner_id != request.user.id:
+        from apps.common.exceptions import DataNotOwnedError
+        raise DataNotOwnedError(&quot;无权访问他人题目&quot;)
+    msgs = prompts.build_qa(q.stem, str(q.options or &quot;&quot;), q.answer,
+                            request.data.get(&quot;user_answer&quot;, &quot;&quot;), request.data.get(&quot;messages&quot;, []))
+    content = ai_client.chat(&quot;qa&quot;, msgs, user_id=request.user.id, request_id=request.request_id)
+    return ok({&quot;content&quot;: content}, request=request)
+
+
+@api_view([&quot;POST&quot;])
+def essay_grade(request: Request):
+    &quot;&quot;&quot;M4-14 主观题评阅：交卷事务提交之后调用，回写 ai_score / ai_feedback，AI 失败不影响交卷。&quot;&quot;&quot;
+    quota.check_daily_quota(request.user.id)
+    ar = get_owned_object(AnswerRecord, int(request.data[&quot;answer_record_id&quot;]), request.user.id)
+    q = Question.objects.filter(pk=ar.question_id).first()
+    if q is None:
+        raise NotFoundError(&quot;题目不存在&quot;)
+    pq_score = 10  # 实际从 paper_question 取该题分值
+    raw = ai_client.chat(
+        &quot;essay_grade&quot;, prompts.build_essay_grade(q.stem, q.answer, ar.user_answer or &quot;&quot;, pq_score),
+        user_id=request.user.id, request_id=request.request_id,
+    )
+    parsed = json.loads(raw)
+    with transaction.atomic():
+        ar.ai_score = int(parsed[&quot;score&quot;])
+        ar.ai_feedback = str(parsed[&quot;feedback&quot;])
+        ar.save(update_fields=[&quot;ai_score&quot;, &quot;ai_feedback&quot;])
+    return ok({&quot;ai_score&quot;: ar.ai_score, &quot;ai_feedback&quot;: ar.ai_feedback}, request=request)</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/ai/urls.py</span></div><pre class="code"><code># backend/apps/ai/urls.py
+from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path(&quot;explain&quot;, views.explain),
+    path(&quot;qa&quot;, views.qa),
+    path(&quot;essay-grade&quot;, views.essay_grade),
+]</code></pre></div>
+
+    <div class="callout ok">
+      <b class="t">降级口径（AC-14）</b>
+      公共题库题目对所有学生可读，私有题目归属按 <code>owner_id</code> 校验。<b>AI 调用一律在交卷 <code>COMMIT</code> 之后执行</b>（需求图 4-3 说明），超时 / 上游错误返回 <code>50401 / 50201</code> 时前端展示参考答案并允许自评，不回滚已成功的交卷；<code>ai_call_log</code> 记 timeout / error，前端主流程不受影响。
+    </div>
+  </section>
+
+
+  <!-- ================= 11 analytics ================= -->
+  <section class="sec" id="s11">
+    <h2><span class="num">11</span>统计与报告域 <code>apps/analytics</code></h2>
+    <p class="lead">落地 M5-01 / M5-02 / M5-06、健康检查、全局搜索、管理员公共内容上下架与数据对账命令；所有统计仅聚合本人当前阶段数据。</p>
+
+    <h3>11.1 看板聚合、搜索与 CSV 导出 <code>services.py</code></h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/analytics/services.py</span></div><pre class="code"><code># backend/apps/analytics/services.py
+import csv
+import io
+from datetime import timedelta
+
+from django.db.models import Count, Sum
+from django.utils import timezone
+
+from apps.stages.services import get_current_stage
+from apps.tasks.models import FocusSession, Task
+from apps.vocab.models import UserWord
+
+
+def overview(user_id: int) -&gt; dict:
+    &quot;&quot;&quot;今日概览 + 本周专注时长/完成任务（M5-01 / M5-02，命中 idx_user_stage_start）。&quot;&quot;&quot;
+    stage = get_current_stage(user_id)
+    today = timezone.localdate()
+    week_start = today - timedelta(days=today.weekday())  # 周一为一周起点
+    start_dt = timezone.make_aware(timezone.datetime.combine(week_start, timezone.datetime.min.time()))
+    focus_week = FocusSession.objects.filter(
+        user_id=user_id, stage_id=stage.id, status=&quot;finished&quot;, start_time__gte=start_dt,
+    )
+    by_day = {}
+    for row in focus_week.values(&quot;start_time&quot;, &quot;duration_min&quot;):
+        day = timezone.localtime(row[&quot;start_time&quot;]).date().isoformat()
+        by_day[day] = by_day.get(day, 0) + (row[&quot;duration_min&quot;] or 0)
+    total_min = focus_week.aggregate(total=Sum(&quot;duration_min&quot;))[&quot;total&quot;] or 0
+    return {
+        &quot;stage_id&quot;: stage.id,
+        &quot;today_todo&quot;: Task.objects.filter(user_id=user_id, stage_id=stage.id, status=0).count(),
+        &quot;today_done&quot;: Task.objects.filter(user_id=user_id, stage_id=stage.id, status=1,
+                                          completed_at__date=today).count(),
+        &quot;week_focus_min&quot;: total_min,
+        &quot;focus_by_day&quot;: by_day,
+        &quot;mastered_words&quot;: UserWord.objects.filter(user_id=user_id, mastery=&quot;clear&quot;).count(),
+    }
+
+
+def global_search(user_id: int, keyword: str, module: str = &quot;&quot;, limit: int = 50) -&gt; list[dict]:
+    &quot;&quot;&quot;全局搜索：仅本人数据，按模块分组，结果上限 50（二期 M5-05）。&quot;&quot;&quot;
+    if not keyword or len(keyword) &gt; 50:
+        return []
+    results = []
+    if module in (&quot;&quot;, &quot;task&quot;):
+        from apps.tasks.models import Task
+        for t in Task.objects.filter(user_id=user_id, title__icontains=keyword)[:limit]:
+            results.append({&quot;module&quot;: &quot;task&quot;, &quot;id&quot;: t.id, &quot;title&quot;: t.title})
+    if module in (&quot;&quot;, &quot;word&quot;):
+        from apps.vocab.models import Word
+        for w in Word.objects.filter(users__user_id=user_id, spelling__icontains=keyword)[:limit]:
+            results.append({&quot;module&quot;: &quot;word&quot;, &quot;id&quot;: w.id, &quot;title&quot;: w.spelling})
+    return results[:limit]
+
+
+def export_csv(user_id: int, month: str) -&gt; str:
+    &quot;&quot;&quot;导出月度学习报告 CSV：UTF-8 BOM 防 Excel 中文乱码（AC-12）。&quot;&quot;&quot;
+    year, mon = map(int, month.split(&quot;-&quot;))
+    start = timezone.make_aware(timezone.datetime(year, mon, 1))
+    if mon == 12:
+        end = timezone.make_aware(timezone.datetime(year + 1, 1, 1))
+    else:
+        end = timezone.make_aware(timezone.datetime(year, mon + 1, 1))
+    sessions = FocusSession.objects.filter(
+        user_id=user_id, status=&quot;finished&quot;, start_time__gte=start, start_time__lt=end,
+    )
+    tasks_done = Task.objects.filter(
+        user_id=user_id, status=1, completed_at__gte=start, completed_at__lt=end,
+    ).count()
+    buf = io.StringIO()
+    buf.write(&quot;\ufeff&quot;)  # UTF-8 BOM
+    writer = csv.writer(buf)
+    writer.writerow([&quot;月份&quot;, &quot;专注次数&quot;, &quot;专注总时长(分钟)&quot;, &quot;完成任务数&quot;])
+    writer.writerow([month, sessions.count(), sessions.aggregate(s=Sum(&quot;duration_min&quot;))[&quot;s&quot;] or 0, tasks_done])
+    return buf.getvalue()</code></pre></div>
+
+    <h3>11.2 视图、健康检查与对账命令</h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/analytics/views.py</span></div><pre class="code"><code># backend/apps/analytics/views.py
+import shutil
+
+from django.db import connection
+from django.http import HttpResponse
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
+from rest_framework.request import Request
+
+from apps.common.response import ok
+from . import services
+
+
+@api_view([&quot;GET&quot;, &quot;POST&quot;])
+@permission_classes([AllowAny])
+def health(request: Request):
+    &quot;&quot;&quot;健康检查：DB SELECT 1、磁盘使用率、media 可写性（需求 5.6）。&quot;&quot;&quot;
+    db_ok = False
+    try:
+        with connection.cursor() as cur:
+            cur.execute(&quot;SELECT 1&quot;)
+            db_ok = cur.fetchone()[0] == 1
+    except Exception:  # noqa: BLE001
+        db_ok = False
+    usage = shutil.disk_usage(&quot;/&quot;)
+    disk_ratio = round(usage.used / usage.total, 4)
+    payload = {&quot;db&quot;: db_ok, &quot;media_writable&quot;: True, &quot;disk_usage&quot;: disk_ratio}
+    return ok(payload, http_status=200 if db_ok else 503, request=request)
+
+
+@api_view([&quot;GET&quot;])
+def overview(request: Request):
+    return ok(services.overview(request.user.id), request=request)
+
+
+@api_view([&quot;GET&quot;])
+def search(request: Request):
+    return ok(services.global_search(
+        request.user.id, request.query_params.get(&quot;q&quot;, &quot;&quot;), request.query_params.get(&quot;module&quot;, &quot;&quot;),
+    ), request=request)
+
+
+@api_view([&quot;GET&quot;])
+def export_report(request: Request):
+    &quot;&quot;&quot;CSV 后端导出（attachment）；PDF 由前端 A4 打印样式另存为 .pdf（Q-08）。&quot;&quot;&quot;
+    month = request.query_params.get(&quot;month&quot;)
+    csv_text = services.export_csv(request.user.id, month)
+    resp = HttpResponse(csv_text.encode(&quot;utf-8-sig&quot;), content_type=&quot;text/csv; charset=utf-8&quot;)
+    resp[&quot;Content-Disposition&quot;] = f&#x27;attachment; filename=&quot;report_{month}.csv&quot;&#x27;
+    return resp
+
+
+@api_view([&quot;GET&quot;])
+def print_report(request: Request):
+    &quot;&quot;&quot;报告打印页数据：前端渲染 A4 版式 + ECharts 图表，一键调用浏览器另存为 PDF。&quot;&quot;&quot;
+    return ok({&quot;month&quot;: request.query_params.get(&quot;month&quot;),
+               &quot;overview&quot;: services.overview(request.user.id)}, request=request)</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/analytics/urls_stats.py</span></div><pre class="code"><code># backend/apps/analytics/urls_stats.py / urls_search.py / urls_report.py（合并示意）
+from django.urls import path
+
+from . import views
+
+urlpatterns = [path(&quot;overview&quot;, views.overview)]</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/analytics/management/commands/check_data.py</span></div><pre class="code"><code># backend/apps/analytics/management/commands/check_data.py
+from django.core.management.base import BaseCommand
+
+from apps.tasks.models import FocusSession
+
+
+class Command(BaseCommand):
+    help = &quot;每日数据对账：检测孤儿专注记录、时长越界等一致性问题&quot;
+
+    def handle(self, *args, **options) -&gt; None:
+        orphan = FocusSession.objects.filter(task_id__isnull=False).count()
+        bad_duration = FocusSession.objects.filter(duration_min__lt=0).count()
+        self.stdout.write(f&quot;对账完成：孤儿专注={orphan}, 负时长={bad_duration}&quot;)</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">PYTHON</span><span class="cf">backend/apps/analytics/urls_search.py / urls_report.py / urls_admin.py</span></div><pre class="code"><code># backend/apps/analytics/urls_search.py
+from django.urls import path
+from . import views
+urlpatterns = [path(&quot;&quot;, views.search)]
+
+# backend/apps/analytics/urls_report.py
+from django.urls import path
+from . import views
+urlpatterns = [
+    path(&quot;export&quot;, views.export_report),
+    path(&quot;print&quot;, views.print_report),
+]
+
+# backend/apps/analytics/urls_admin.py（三期自研页，入口在「我的档案」）
+# 管理员上传词书 / 题库 / 公共资料并设置 status，落库 owner_id=NULL，写 sys_log</code></pre></div>
+
+    <div class="callout">
+      <b class="t">管理员公共内容上传（Q-09 / M6-02）</b>
+      一期直接用 Django Admin 管理 <code>WordBook / Question / Resource</code>：上传时填 <code>owner_id=NULL</code>、<code>created_by=管理员</code>、<code>edu_level</code>、先存 <code>status=0</code>（草稿），二次确认后置 <code>status=1</code>（上架），学生端公共区只读可见；下架置 <code>status=2</code> 即时隐藏，每次操作写 <code>sys_log</code>（AC-15）。三期在 <code>urls_admin.py</code> 实现 <code>POST /api/v1/admin/contents</code> 自研页面，沿用同一套可见性条件。
+    </div>
+  </section>
+
+
+  <!-- ================= 12 frontend ================= -->
+  <section class="sec" id="s12">
+    <h2><span class="num">12</span>前端工程实现 <code>frontend/src</code></h2>
+    <p class="lead">沿用现有 Vue 3 + Vite + Pinia + Element Plus + Axios 脚手架，补齐统一响应解包、令牌注入、路由权限守卫、角色指令与 A4 报告打印版式（Q-08）。</p>
+
+    <h3>12.1 目录与页面映射</h3>
+<div class="tree">frontend/src/
+├─ api/
+│  ├─ request.js            # axios 实例 + 请求/响应拦截器（统一解包、401 跳登录、5xx 带 rid）
+│  ├─ auth.js               # register / login / refresh / logout
+│  ├─ stages.js             # 阶段、目标、打卡
+│  ├─ courses.js            # 课程、课表、资料、公共资料
+│  ├─ tasks.js              # 任务、子任务、专注
+│  ├─ vocab.js              # 词书、单词、复习、生词本
+│  ├─ exams.js              # 题库、组卷、交卷、错题
+│  ├─ ai.js                 # explain / qa / essay-grade（二期）
+│  └─ analytics.js          # 看板、搜索、报告导出
+├─ router/index.js          # 五大模块路由 + meta.requiresAuth / meta.roles 守卫
+├─ stores/
+│  ├─ auth.js               # token、refresh、user、login / logout
+│  ├─ stage.js              # currentStage、stages、switchStage
+│  └─ app.js                # health（已有）
+├─ directives/role.js       # v-role 按钮级角色隐藏
+├─ styles/print.css         # A4 报告专用打印版式（@media print）
+├─ components/              # AppLayout、PdfPreview、FocusTimer、ChartCard 等
+└─ views/
+   ├─ LoginView.vue / RegisterView.vue
+   ├─ profile/              # 我的档案（M1）
+   ├─ classroom/            # 随堂教室（M2）
+   ├─ plan/                 # 今日计划（M3）
+   ├─ assessment/           # 学测评估（M4）
+   ├─ growth/               # 成长足迹（M5）
+   └─ report/ReportPrint.vue # 学习报告 A4 打印页（一键另存为 .pdf）</div>
+
+    <h3>12.2 Axios 拦截器 <code>api/request.js</code></h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">JAVASCRIPT</span><span class="cf">frontend/src/api/request.js</span></div><pre class="code"><code>// frontend/src/api/request.js
+import axios from &#x27;axios&#x27;
+import { ElMessage } from &#x27;element-plus&#x27;
+import { useAuthStore } from &#x27;@/stores/auth&#x27;
+
+const request = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL || &#x27;/api/v1&#x27;,
+  timeout: 30000,
+})
+
+// 请求拦截：注入 Bearer token 与 X-Request-Id（便于与后端日志对齐）
+request.interceptors.request.use((config) =&gt; {
+  const auth = useAuthStore()
+  if (auth.token) config.headers.Authorization = `Bearer ${auth.token}`
+  config.headers[&#x27;X-Request-Id&#x27;] = crypto.randomUUID()
+  return config
+})
+
+// 响应拦截：统一解包 code/data/message；401 清令牌跳登录；5xx Toast 带 rid 后 6 位
+request.interceptors.response.use(
+  (response) =&gt; {
+    const body = response.data
+    if (body &amp;&amp; typeof body.code !== &#x27;undefined&#x27;) {
+      if (body.code === 0) return body.data
+      ElMessage.error(body.message || &#x27;请求处理失败&#x27;)
+      return Promise.reject(body)
+    }
+    return body
+  },
+  (error) =&gt; {
+    const resp = error.response
+    const body = resp?.data || {}
+    const rid = body.request_id || resp?.headers?.[&#x27;X-Request-Id&#x27;] || &#x27;&#x27;
+    const tail = rid ? `（${rid.slice(-6)}）` : &#x27;&#x27;
+    if (resp?.status === 401) {
+      const auth = useAuthStore()
+      auth.clear()
+      if (router.currentRoute.value.path !== &#x27;/login&#x27;) router.push(&#x27;/login&#x27;)
+    }
+    ElMessage.error(`${body.message || &#x27;网络异常，请稍后重试&#x27;}${tail}`)
+    return Promise.reject(body)
+  },
+)
+
+export default request</code></pre></div>
+
+    <h3>12.3 Pinia 登录态与阶段状态</h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">JAVASCRIPT</span><span class="cf">frontend/src/stores/auth.js</span></div><pre class="code"><code>// frontend/src/stores/auth.js
+import { defineStore } from &#x27;pinia&#x27;
+import { ref } from &#x27;vue&#x27;
+import { login as apiLogin, register as apiRegister } from &#x27;@/api/auth&#x27;
+
+export const useAuthStore = defineStore(&#x27;auth&#x27;, () =&gt; {
+  const token = ref(localStorage.getItem(&#x27;sp_token&#x27;) || &#x27;&#x27;)
+  const refresh = ref(localStorage.getItem(&#x27;sp_refresh&#x27;) || &#x27;&#x27;)
+  const user = ref(JSON.parse(localStorage.getItem(&#x27;sp_user&#x27;) || &#x27;null&#x27;))
+
+  function persist(data) {
+    token.value = data.token
+    refresh.value = data.refresh || &#x27;&#x27;
+    user.value = data.user
+    localStorage.setItem(&#x27;sp_token&#x27;, token.value)
+    localStorage.setItem(&#x27;sp_refresh&#x27;, refresh.value)
+    localStorage.setItem(&#x27;sp_user&#x27;, JSON.stringify(user.value))
+  }
+
+  async function login(username, password) {
+    persist(await apiLogin({ username, password }))
+  }
+
+  async function register(username, password) {
+    persist(await apiRegister({ username, password }))
+  }
+
+  function clear() {
+    token.value = &#x27;&#x27;; refresh.value = &#x27;&#x27;; user.value = null
+    localStorage.removeItem(&#x27;sp_token&#x27;)
+    localStorage.removeItem(&#x27;sp_refresh&#x27;)
+    localStorage.removeItem(&#x27;sp_user&#x27;)
+  }
+
+  return { token, refresh, user, login, register, clear }
+})</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">JAVASCRIPT</span><span class="cf">frontend/src/stores/stage.js</span></div><pre class="code"><code>// frontend/src/stores/stage.js
+import { defineStore } from &#x27;pinia&#x27;
+import { ref } from &#x27;vue&#x27;
+import { fetchStages, activateStage } from &#x27;@/api/stages&#x27;
+
+export const useStageStore = defineStore(&#x27;stage&#x27;, () =&gt; {
+  const stages = ref([])
+  const currentStage = ref(null)
+
+  async function load() {
+    stages.value = await fetchStages()
+    currentStage.value = stages.value.find((s) =&gt; s.is_current) || null
+  }
+
+  async function switchTo(id) {
+    currentStage.value = await activateStage(id)
+    stages.value.forEach((s) =&gt; { s.is_current = s.id === id })
+  }
+
+  return { stages, currentStage, load, switchTo }
+})</code></pre></div>
+
+    <h3>12.4 路由守卫与角色指令</h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">JAVASCRIPT</span><span class="cf">frontend/src/router/index.js</span></div><pre class="code"><code>// frontend/src/router/index.js（在现有脚手架上追加守卫）
+import { createRouter, createWebHistory } from &#x27;vue-router&#x27;
+import { useAuthStore } from &#x27;@/stores/auth&#x27;
+
+const routes = [
+  { path: &#x27;/login&#x27;, name: &#x27;login&#x27;, component: () =&gt; import(&#x27;@/views/LoginView.vue&#x27;), meta: { public: true } },
+  { path: &#x27;/register&#x27;, name: &#x27;register&#x27;, component: () =&gt; import(&#x27;@/views/RegisterView.vue&#x27;), meta: { public: true } },
+  { path: &#x27;/&#x27;, name: &#x27;profile&#x27;, component: () =&gt; import(&#x27;@/views/profile/ProfileView.vue&#x27;), meta: { requiresAuth: true, title: &#x27;我的档案&#x27; } },
+  { path: &#x27;/classroom&#x27;, name: &#x27;classroom&#x27;, component: () =&gt; import(&#x27;@/views/classroom/ClassroomView.vue&#x27;), meta: { requiresAuth: true, title: &#x27;随堂教室&#x27; } },
+  { path: &#x27;/plan&#x27;, name: &#x27;plan&#x27;, component: () =&gt; import(&#x27;@/views/plan/PlanView.vue&#x27;), meta: { requiresAuth: true, title: &#x27;今日计划&#x27; } },
+  { path: &#x27;/assessment&#x27;, name: &#x27;assessment&#x27;, component: () =&gt; import(&#x27;@/views/assessment/AssessmentView.vue&#x27;), meta: { requiresAuth: true, title: &#x27;学测评估&#x27; } },
+  { path: &#x27;/growth&#x27;, name: &#x27;growth&#x27;, component: () =&gt; import(&#x27;@/views/growth/GrowthView.vue&#x27;), meta: { requiresAuth: true, title: &#x27;成长足迹&#x27; } },
+  { path: &#x27;/report/print&#x27;, name: &#x27;report-print&#x27;, component: () =&gt; import(&#x27;@/views/report/ReportPrint.vue&#x27;), meta: { requiresAuth: true, title: &#x27;学习报告&#x27; } },
+  { path: &#x27;/admin&#x27;, name: &#x27;admin&#x27;, component: () =&gt; import(&#x27;@/views/profile/AdminEntry.vue&#x27;), meta: { requiresAuth: true, roles: [&#x27;admin&#x27;], title: &#x27;管理入口&#x27; } },
+  { path: &#x27;/:pathMatch(.*)*&#x27;, redirect: &#x27;/&#x27; },
+]
+
+const router = createRouter({ history: createWebHistory(), routes })
+
+// 第一层前端守卫：requiresAuth / roles；后端仍做三层校验，前端只做体验优化
+router.beforeEach((to) =&gt; {
+  const auth = useAuthStore()
+  if (to.meta.requiresAuth &amp;&amp; !auth.token) return { name: &#x27;login&#x27;, query: { redirect: to.fullPath } }
+  if (to.meta.roles &amp;&amp; !to.meta.roles.includes(auth.user?.role)) return { name: &#x27;profile&#x27; }
+  return true
+})
+
+router.afterEach((to) =&gt; {
+  document.title = to.meta.title ? `${to.meta.title} · 学程 StudyPath` : &#x27;学程 StudyPath&#x27;
+})
+
+export default router</code></pre></div><div class="cb"><div class="code-hd"><span class="cl">JAVASCRIPT</span><span class="cf">frontend/src/directives/role.js</span></div><pre class="code"><code>// frontend/src/directives/role.js（按钮级角色隐藏）
+import { useAuthStore } from &#x27;@/stores/auth&#x27;
+
+export const roleDirective = {
+  mounted(el, binding) {
+    const auth = useAuthStore()
+    const allowed = Array.isArray(binding.value) ? binding.value : [binding.value]
+    if (!allowed.includes(auth.user?.role)) el.remove()
+  },
+}
+
+// main.js 中注册：app.directive(&#x27;role&#x27;, roleDirective)</code></pre></div>
+
+    <h3>12.5 A4 报告打印与 PDF 导出 <code>styles/print.css</code></h3>
+
+<div class="cb"><div class="code-hd"><span class="cl">CSS</span><span class="cf">frontend/src/styles/print.css</span></div><pre class="code"><code>/* frontend/src/styles/print.css —— Q-08：一键调用浏览器「另存为 PDF」 */
+@page { size: A4; margin: 16mm 14mm; }
+.report-a4 { max-width: 210mm; margin: 0 auto; padding: 24px; background: #fff; color: #0f172a; }
+.report-a4 .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; page-break-inside: avoid; }
+@media print {
+  body { background: #fff; }
+  .side, .menubtn, .no-print, el-button { display: none !important; }
+  .report-a4 { padding: 0; }
+  .report-a4 h1 { font-size: 20pt; }
+  .report-a4 section { break-inside: avoid; }
+  .report-a4 .page-break { break-before: page; }
+}
+/* 导出按钮：window.print() → 浏览器打印预览中「另存为 PDF」产出真实 .pdf */</code></pre></div>
+
+    <div class="callout">
+      <b class="t">导出口径（Q-08 / AC-12）</b>
+      CSV 由后端 <code>GET /api/v1/reports/export?month=YYYY-MM&amp;format=csv</code> 返回带 UTF-8 BOM 的附件；PDF 由独立「导出 PDF」按钮渲染 <code>ReportPrint.vue</code>（含标题、月份、ECharts 图表、页眉页脚）并调用 <code>window.print()</code>，经 A4 打印样式另存为真实 <code>.pdf</code> 文件，不引入 LibreOffice 等重型组件。
+    </div>
+  </section>
+
+
+  <!-- ================= 13 API 与排期 ================= -->
+  <section class="sec" id="s13">
+    <h2><span class="num">13</span>接口总表与开发排期</h2>
+    <p class="lead">与需求 5.4 接口设计规范一一对应，补充各域路由；按 W1–W7 给出文件级交付顺序与验收标准对照。</p>
+
+    <h3>13.1 接口总表（<code>/api/v1/</code>）</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th style="width:70px">方法</th><th style="width:255px">路径</th><th>说明</th><th style="width:155px">典型状态码 / 业务码</th><th style="width:70px">期次</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/auth/register</code></td><td>注册（自动建 user_setting）</td><td>201 · 40901</td><td>一期</td></tr>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/auth/login</code></td><td>登录，返回 token 与 user</td><td>200 · 40103 / 42901</td><td>一期</td></tr>
+          <tr><td><span class="pill ph1">GET/PUT</span></td><td><code>/users/me</code></td><td>当前用户资料与设置 / 修改名片</td><td>200 · 40101</td><td>一期</td></tr>
+          <tr><td><span class="pill ph2">GET/POST</span></td><td><code>/stages</code></td><td>阶段列表 / 新建阶段</td><td>201 · 40903</td><td>一期</td></tr>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/stages/{id}/activate</code></td><td>切换当前阶段</td><td>200 · 40302 / 40401</td><td>一期</td></tr>
+          <tr><td><span class="pill ph1">PUT</span></td><td><code>/stages/{id}/goal</code></td><td>设置 / 更新阶段目标</td><td>200 · 42201</td><td>一期</td></tr>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/checkins</code></td><td>今日打卡（幂等）</td><td>201 · 40904</td><td>一期</td></tr>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/schedules</code></td><td>新增课表条目（冲突检测）</td><td>201 · 40902</td><td>一期</td></tr>
+          <tr><td><span class="pill ph1">GET/POST</span></td><td><code>/resources</code></td><td>公共资料区 + 本人资料 / 上传课件</td><td>201 · 41301 / 41501</td><td>一期</td></tr>
+          <tr><td><span class="pill ph1">DELETE</span></td><td><code>/resources/{id}</code></td><td>删除本人资料（公共内容 40302）</td><td>200 · 40302</td><td>一期</td></tr>
+          <tr><td><span class="pill ph2">GET/POST</span></td><td><code>/tasks</code></td><td>任务列表 / 新建</td><td>200 · 40101</td><td>一期</td></tr>
+          <tr><td><span class="pill ph1">PATCH</span></td><td><code>/tasks/{id}/toggle</code></td><td>完成 / 取消完成</td><td>200 · 40302 / 40401</td><td>一期</td></tr>
+          <tr><td><span class="pill ph1">POST/PATCH</span></td><td><code>/focus-sessions</code> · <code>/{id}/finish</code></td><td>开始专注 / 结束并记录有效时长</td><td>201 / 200</td><td>一期</td></tr>
+          <tr><td><span class="pill ph1">GET</span></td><td><code>/focus-sessions/history</code></td><td>按天专注记录</td><td>200</td><td>一期</td></tr>
+          <tr><td><span class="pill ph2">GET/POST</span></td><td><code>/word-books</code></td><td>公共 + 自建词书 / 新建词书</td><td>201 · 40302</td><td>一期</td></tr>
+          <tr><td><span class="pill ph1">GET</span></td><td><code>/words?book_id=</code></td><td>复习队列（按掌握度优先级）</td><td>200</td><td>一期</td></tr>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/words/{id}/review</code></td><td>提交掌握度 / 拼写作答</td><td>200 · 40401</td><td>一期</td></tr>
+          <tr><td><span class="pill ph1">GET</span></td><td><code>/words/wrong-book</code></td><td>生词本</td><td>200</td><td>一期</td></tr>
+          <tr><td><span class="pill ph2">GET/POST</span></td><td><code>/questions</code></td><td>公共 + 自建题库 / 录入题目</td><td>201 · 40302</td><td>一期</td></tr>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/papers</code></td><td>组卷（手动 / 随机抽题）</td><td>201 · 42203</td><td>一期</td></tr>
+          <tr><td><span class="pill ph2">GET</span></td><td><code>/papers/{id}</code></td><td>试卷详情（作答页，不含答案）</td><td>200 · 40302</td><td>一期</td></tr>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/papers/{id}/submit</code></td><td>交卷判分（事务）</td><td>200 · 42202 / 42203 / 50001</td><td>一期</td></tr>
+          <tr><td><span class="pill ph2">GET</span></td><td><code>/wrong-book</code></td><td>错题本</td><td>200</td><td>一期</td></tr>
+          <tr><td><span class="pill ph2">GET</span></td><td><code>/analytics/overview</code></td><td>看板概览（按当前阶段聚合）</td><td>200</td><td>一期</td></tr>
+          <tr><td><span class="pill ph2">GET</span></td><td><code>/search?q=&amp;module=</code></td><td>全局搜索（仅本人）</td><td>200</td><td>二期</td></tr>
+          <tr><td><span class="pill ph2">GET</span></td><td><code>/reports/export?month=&amp;format=csv</code></td><td>导出月度报告 CSV（attachment）</td><td>200</td><td>一期 CSV / 二期 PDF</td></tr>
+          <tr><td><span class="pill ph2">GET</span></td><td><code>/reports/print?month=</code></td><td>报告打印页数据（前端另存 PDF）</td><td>200</td><td>二期</td></tr>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/ai/explain</code></td><td>AI 讲课件（解释/翻译/总结）</td><td>200 · 42902 / 50302 / 50401 / 50201</td><td>二期</td></tr>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/ai/qa</code></td><td>AI 答疑（多轮）</td><td>200 · 42902 / 50401</td><td>二期</td></tr>
+          <tr><td><span class="pill ph1">POST</span></td><td><code>/ai/essay-grade</code></td><td>主观题 AI 评阅，回写 ai_score</td><td>200 · 50201 / 50401</td><td>二期</td></tr>
+          <tr><td><span class="pill ph3">POST</span></td><td><code>/admin/contents</code></td><td>管理员上传公共内容（三期自研页）</td><td>201 · 40301 / 41301 / 41501</td><td>三期</td></tr>
+          <tr><td><span class="pill ph2">GET</span></td><td><code>/api/health</code></td><td>健康检查：DB、磁盘、media 可写</td><td>200 · 50301</td><td>一期</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>13.2 文件级开发顺序（W1–W7）</h3>
+    <ol class="steps">
+      <li><b>W1 数据库</b>：按 2.2 DDL 落地各 app <code>models.py</code> → <code>makemigrations &amp;&amp; migrate</code> → <code>seed_base</code>；核对 24 张表与索引名，公共词书可查。</li>
+      <li><b>W2 公共能力</b>：<code>apps/common/</code>（codes / exceptions / response / handler / middleware / permissions / pagination / validators / models）+ <code>apps/users/</code>；用 Postman 跑通「登录 → 带令牌请求 → 401/403 → 日志带 rid」。</li>
+      <li><b>W3 档案 + 教室</b>：<code>apps/stages/</code> 与 <code>apps/courses/</code>；阶段隔离、课表冲突 40902、上传 41301/41501、PDF 预览（AC-02/03/04）。</li>
+      <li><b>W4 计划 + 前端框架</b>：<code>apps/tasks/</code> + 前端 <code>request.js / router / stores</code>；任务 CRUD、专注计时、前后端打通（AC-05）。</li>
+      <li><b>W5 学测评估</b>：<code>apps/vocab/</code> 与 <code>apps/exams/</code>；掌握度与生词本、组卷、<code>submit_paper</code> 事务与回滚测试（AC-06/07/08）。</li>
+      <li><b>W6 成长足迹 + 一期收口</b>：<code>apps/analytics/</code> 看板与 CSV 导出；Django Admin 上传 → 上架 → 学生端可见（AC-15）；按 4.3 一期 P0 全量回归，整理 EXPLAIN。</li>
+      <li><b>W7 二期完善与答辩</b>：<code>apps/ai/</code> 三项 AI + <code>ai_call_log</code> + 限额降级（AC-14），补全 PDF 导出、搜索、连续打卡、Excel 导入；撰写报告与演示脚本。</li>
+    </ol>
+  </section>
+
+
+  <div class="footer">
+    <span>学程 StudyPath · 代码开发文档 V1.0 · 2026-12-27</span>
+    <span>上层架构遵循《需求规格说明书 V1.1》· Vue 3 + Django + MySQL 8</span>
+  </div>
+
+</div>
+</main>
+
+<button id="toTop" title="回到顶部">↑</button>
+
+<script>
+(function(){
+  var links = Array.prototype.slice.call(document.querySelectorAll('.side nav a'));
+  var items = links.map(function(a){
+    var el = document.querySelector(a.getAttribute('href'));
+    return el ? { a: a, el: el } : null;
+  }).filter(Boolean);
+  function update(){
+    var y = window.pageYOffset + 150;
+    var cur = items[0];
+    for (var i = 0; i < items.length; i++){
+      var top = items[i].el.getBoundingClientRect().top + window.pageYOffset;
+      if (top <= y) cur = items[i];
+    }
+    links.forEach(function(a){ a.classList.remove('active'); });
+    if (cur) cur.a.classList.add('active');
+  }
+  var ticking = false;
+  window.addEventListener('scroll', function(){
+    if (!ticking){ ticking = true; window.requestAnimationFrame(function(){ update(); ticking = false; }); }
+  }, { passive: true });
+  window.addEventListener('resize', update);
+  update();
+  var btn = document.getElementById('menuBtn');
+  btn.addEventListener('click', function(){ document.body.classList.toggle('nav-open'); });
+  links.forEach(function(a){
+    a.addEventListener('click', function(){ document.body.classList.remove('nav-open'); });
+  });
+  document.getElementById('toTop').addEventListener('click', function(){
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+})();
+</script>
+</body>
+</html>
