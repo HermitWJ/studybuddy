@@ -2,8 +2,8 @@
 # -*- coding: utf-8 -*-
 """团队协作提交助手。
 
-强制把代码提交并推送到个人分支 feat/<用户名>：
-  1. 分支必须从 origin/main 迁出；
+把代码提交并推送到功能分支 feat/<用途或用户名>（用于隔离 main，不强制用户名）：
+  1. 分支必须从 origin/main 迁出，统一使用 feat/* 前缀；
   2. 推送前必须 fetch + rebase 到最新 origin/main，冲突解决完才允许推送；
   3. 永不推送远程 main / master。
 
@@ -139,7 +139,8 @@ def gh_login() -> str:
     return proc.stdout.strip()
 
 
-def resolve_username(root: Path, explicit: str = "") -> str:
+def resolve_username(root: Path, explicit: str = "", required: bool = False) -> str:
+    """用户名仅用于推导默认推荐分支 feat/<用户名>，不再作为分支命名的强制要求。"""
     if explicit:
         name = sanitize_username(explicit)
         if not name:
@@ -160,16 +161,15 @@ def resolve_username(root: Path, explicit: str = "") -> str:
         return login
 
     name = sanitize_username(config_get(root, "user.name"))
-    if name:
-        emit("WARN", f"未配置团队用户名，回退使用 git user.name：{name}")
-        emit("WARN", f"建议固定下来：{SELF} set-user <你的用户名>")
+    if name and re.fullmatch(r"[A-Za-z0-9._-]+", config_get(root, "user.name").strip()):
         return name
 
-    raise GitError(
-        "无法确定团队用户名。请显式指定：\n"
-        "  python scripts/team_submit.py set-user <你的用户名>\n"
-        "  或 python scripts/team_submit.py submit --user <你的用户名> -m \"...\""
-    )
+    if required:
+        raise GitError(
+            "未指定功能分支。请用 --branch feat/<用途或用户名> 指定分支，"
+            "或先切到已有的 feat/* 分支。"
+        )
+    return ""
 
 
 def current_branch(root: Path) -> str:
@@ -225,8 +225,17 @@ def build_ctx(args) -> Ctx:
     username = resolve_username(root, getattr(args, "user", "") or "")
     prefix = getattr(args, "branch_prefix", None) or config_get(root, "team.branchPrefix", DEFAULT_PREFIX)
     upstream = getattr(args, "upstream", None) or config_get(root, "team.upstream", DEFAULT_UPSTREAM)
-    target = f"{prefix}{username}"
-    goal = getattr(args, "branch", None) or target
+    requested = getattr(args, "branch", None) or ""
+    cur = current_branch(root)
+    if requested:
+        goal = requested
+    elif cur and cur not in PROTECTED_BRANCHES and valid_branch_name(cur, prefix):
+        goal = cur
+    elif username:
+        goal = f"{prefix}{username}"
+    else:
+        goal = ""
+    target = f"{prefix}{username}" if username else (goal or f"{prefix}<用途或用户名>")
     return Ctx(root, username, prefix, upstream, target, goal)
 
 
@@ -261,8 +270,8 @@ def ensure_branch(root: Path, goal: str, upstream: str, prefix: str, create: boo
 
     if not valid_branch_name(goal, prefix):
         raise GitError(
-            f"分支 {goal} 不符合团队规范 {prefix}<用户名>。\n"
-            f"请改用 {prefix}<用户名> 形式，例如 {prefix}HermitWJ。"
+            f"分支 {goal or '(未指定)'} 不符合团队规范 {prefix}<用途或用户名>。\n"
+            f"请用 --branch 指定功能分支，例如 {prefix}studypath-backend 或 {prefix}HermitWJ。"
         )
 
     if cur == goal:
@@ -563,7 +572,9 @@ def cmd_check(args) -> int:
     if not remote_url:
         raise GitError(f"未配置远程仓库 {REMOTE}。")
     emit("OK", f"远程 {REMOTE}：{remote_url}")
-    emit("OK", f"团队用户名：{ctx.username}  ->  目标分支：{target}")
+    if ctx.username:
+        emit("INFO", f"默认用户名片段：{ctx.username}（非强制，分支名可用功能用途）")
+    emit("OK", f"分支规范：{ctx.prefix}<用途或用户名>  ->  目标分支：{ctx.goal or target}")
 
     try:
         fetch_remote(root)
@@ -573,11 +584,11 @@ def cmd_check(args) -> int:
 
     cur = current_branch(root)
     if cur in PROTECTED_BRANCHES:
-        emit("WARN", f"当前在受保护分支 {cur} 上，提交前需切到 {target}")
-    elif cur == target:
-        emit("OK", f"当前分支 {cur} 符合规范")
+        emit("WARN", f"当前在受保护分支 {cur} 上，提交前需切到 feat/* 功能分支（如 {ctx.goal or target}）")
+    elif valid_branch_name(cur, ctx.prefix):
+        emit("OK", f"当前在功能分支 {cur}，符合规范（已与 main 隔离）")
     else:
-        emit("WARN", f"当前分支 {cur} 不符合规范，应为 {target}")
+        emit("WARN", f"当前分支 {cur} 不是 {ctx.prefix}<用途或用户名> 形式，建议切到 feat/* 分支")
 
     if state_in_progress(root, "rebase-merge") or state_in_progress(root, "rebase-apply"):
         emit("FAIL", "检测到未完成的 rebase，请先 git rebase --continue 或 --abort")
@@ -593,13 +604,13 @@ def cmd_check(args) -> int:
     emit("OK" if not is_dirty(root) else "WARN",
          "工作区干净" if not is_dirty(root) else "工作区有未提交改动")
 
-    if current_branch(root) == target:
+    if cur not in PROTECTED_BRANCHES and valid_branch_name(cur, ctx.prefix):
         try:
             verify_base_on_main(root, upstream)
         except GitError as exc:
             emit("FAIL", str(exc).splitlines()[0])
 
-    link = pr_link(root, target)
+    link = pr_link(root, ctx.goal or target)
     if link:
         print(f"[INFO] 提交后可在此发起 PR：{link}")
     return EXIT_OK
@@ -672,13 +683,15 @@ def cmd_submit(args) -> int:
     guard_state(ctx)
 
     if goal in PROTECTED_BRANCHES:
-        raise GitError(f"目标分支 {goal} 属于受保护分支，禁止直接提交。请使用 {target} 或 --branch 指定 feat 分支。")
+        raise GitError(f"目标分支 {goal} 属于受保护分支，禁止直接提交。请用 --branch 指定 feat/<用途或用户名> 分支。")
     if not valid_branch_name(goal, ctx.prefix):
-        raise GitError(f"分支 {goal} 不符合团队规范 {ctx.prefix}<用户名>，例如 {target}。")
+        raise GitError(
+            f"分支 {goal or '(未指定)'} 不符合团队规范 {ctx.prefix}<用途或用户名>，"
+            "请用 --branch 指定 feat/* 分支。"
+        )
 
     print("=" * 62)
-    print(f" 团队用户名：{ctx.username}")
-    print(f" 目标分支：{goal}" + ("（新建）" if args.create else ""))
+    print(f" 功能分支：{goal}" + ("（新建）" if args.create else ""))
     print(f" 上游基线：{upstream}")
     print("=" * 62)
 
@@ -729,19 +742,19 @@ def cmd_set_user(args) -> int:
     run_git(["config", "team.branchPrefix", prefix], cwd=root)
     run_git(["config", "team.upstream", upstream], cwd=root)
     emit("OK", f"已写入 git config team.username = {name}")
-    emit("OK", f"以后提交将使用分支 {prefix}{name}")
+    emit("OK", f"未在 feat/* 分支上且未传 --branch 时，默认推荐分支为 {prefix}{name}（非强制）")
     return EXIT_OK
 
 
 def build_parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--user", help="显式指定团队用户名（默认读 git config team.username）")
+    common.add_argument("--user", help="可选：指定默认推荐分支的用户名片段（默认读 git config team.username）")
     common.add_argument("--branch-prefix", help=f"分支前缀，默认 {DEFAULT_PREFIX}")
     common.add_argument("--upstream", help=f"上游分支，默认 {DEFAULT_UPSTREAM}")
 
     parser = argparse.ArgumentParser(
         prog="team_submit.py",
-        description="团队协作提交助手：强制 feat/<用户名> 分支、提交前 rebase 最新 main、禁止推送 main。",
+        description="团队协作提交助手：在 feat/<用途或用户名> 分支开发、提交前 rebase 最新 main、禁止推送 main。",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         parents=[common],
     )
@@ -756,7 +769,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_start = sub.add_parser(
         "start", parents=[common], help="开工：确认分支并同步最新 main，然后开始开发"
     )
-    p_start.add_argument("--branch", help="指定要使用的分支（默认 feat/<用户名>）")
+    p_start.add_argument("--branch", help="指定功能分支（默认沿用当前 feat/*，其次 feat/<用户名>）")
     p_start.add_argument("--create", action="store_true", help="分支不存在时新建（须先与用户确认）")
     p_start.add_argument("--recreate", action="store_true", help="分支已合并时从最新 main 重建，旧分支自动备份")
     p_start.set_defaults(func=cmd_start)
@@ -764,21 +777,21 @@ def build_parser() -> argparse.ArgumentParser:
     p_check = sub.add_parser("check", parents=[common], help="只读体检当前分支状态")
     p_check.set_defaults(func=cmd_check)
 
-    p_submit = sub.add_parser("submit", parents=[common], help="提交并推送到个人分支")
+    p_submit = sub.add_parser("submit", parents=[common], help="提交并推送到功能分支")
     p_submit.add_argument("-m", "--message", help="本次提交说明；有未提交改动时必填")
-    p_submit.add_argument("--branch", help="指定要使用的分支（默认 feat/<用户名>）")
+    p_submit.add_argument("--branch", help="指定功能分支（默认沿用当前 feat/*，其次 feat/<用户名>）")
     p_submit.add_argument("--create", action="store_true", help="分支不存在时新建（须先与用户确认）")
     p_submit.add_argument("--dry-run", action="store_true", help="只演练，不真正推送")
     p_submit.add_argument("--no-force", action="store_true", help="禁止使用 --force-with-lease")
     p_submit.set_defaults(func=cmd_submit)
 
     p_sync = sub.add_parser("sync", parents=[common], help="仅同步并 rebase 到最新 main")
-    p_sync.add_argument("--branch", help="指定要同步的分支（默认 feat/<用户名>）")
+    p_sync.add_argument("--branch", help="指定功能分支（默认沿用当前 feat/*，其次 feat/<用户名>）")
     p_sync.add_argument("--create", action="store_true", help="分支不存在时新建（须先与用户确认）")
     p_sync.set_defaults(func=cmd_sync)
 
-    p_user = sub.add_parser("set-user", parents=[common], help="写入团队用户名配置")
-    p_user.add_argument("name", help="GitHub 用户名，例如 HermitWJ")
+    p_user = sub.add_parser("set-user", parents=[common], help="可选：写入默认推荐分支的用户名配置")
+    p_user.add_argument("name", help="默认分支名片段，例如 HermitWJ 或登录功能名")
     p_user.set_defaults(func=cmd_set_user)
     return parser
 
