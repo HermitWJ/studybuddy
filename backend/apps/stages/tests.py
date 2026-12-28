@@ -21,6 +21,9 @@ class StageCheckinTests(APITestCase):
         r1 = self.client.post("/api/v1/stages", {"grade": "大一", "semester": "上学期", "name": "大一上"}, format="json")
         self.assertEqual(r1.status_code, 201)
         self.assertTrue(r1.json()["data"]["is_current"])
+        listing = self.client.get("/api/v1/stages")
+        self.assertEqual(listing.status_code, 200)
+        self.assertEqual(listing.json()["data"], [r1.json()["data"]])
 
         r2 = self.client.post("/api/v1/stages", {"grade": "大一", "semester": "上学期", "name": "重名"}, format="json")
         self.assertEqual(r2.status_code, 409)
