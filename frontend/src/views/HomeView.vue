@@ -1,222 +1,107 @@
 <script setup>
-import { Delete, Plus, Refresh } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
-import { onMounted, ref } from 'vue'
-
-import { createTask, deleteTask, getTasks, updateTask } from '@/api/task'
+import { computed } from 'vue'
+import {
+  CalendarDays,
+  CalendarCheck,
+  Check,
+  Plus,
+  ArrowUpRight,
+  ListTodo,
+  CircleCheckBig,
+  Clock3,
+  BookOpen,
+  GraduationCap,
+} from 'lucide-vue-next'
 import { useAppStore } from '@/stores/app'
-
-const appStore = useAppStore()
-
-const tasks = ref([])
-const tasksLoading = ref(false)
-const submitting = ref(false)
-const newTitle = ref('')
-
-const health = () => appStore.health
-
-async function refreshHealth() {
-  await appStore.fetchHealth()
-}
-
-async function loadTasks() {
-  tasksLoading.value = true
-  try {
-    const data = await getTasks()
-    tasks.value = data.results ?? data
-  } catch {
-    tasks.value = []
-  } finally {
-    tasksLoading.value = false
-  }
-}
-
-async function addTask() {
-  const title = newTitle.value.trim()
-  if (!title) {
-    ElMessage.warning('请输入任务标题')
-    return
-  }
-  submitting.value = true
-  try {
-    await createTask({ title })
-    newTitle.value = ''
-    await loadTasks()
-    ElMessage.success('新增成功（数据已写入 MySQL）')
-  } finally {
-    submitting.value = false
-  }
-}
-
-async function toggleTask(task) {
-  await updateTask(task.id, { done: !task.done })
-  await loadTasks()
-}
-
-async function removeTask(task) {
-  await deleteTask(task.id)
-  await loadTasks()
-}
-
-onMounted(async () => {
-  await Promise.all([refreshHealth(), loadTasks()])
-})
+import Focus from '@/components/Focus.vue'
+import TaskList from '@/components/TaskList.vue'
+import WeekChart from '@/components/WeekChart.vue'
+const app = useAppStore()
+const hour = Number(new Date().toLocaleString('en-GB', { hour: '2-digit', timeZone: 'Asia/Shanghai' }))
+const greeting = hour < 6 ? '凌晨好' : hour < 12 ? '早上好' : hour < 18 ? '下午好' : '晚上好'
+const metrics = computed(() => [
+  [ListTodo, '待办任务', app.stats.today_todo, '项', '/plan'],
+  [CircleCheckBig, '今日完成', app.stats.today_done, '项', '/plan'],
+  [Clock3, '今日专注', app.stats.today_focus_min, '分钟', '/growth'],
+  [BookOpen, '已掌握单词', app.stats.mastered_words, '词', '/practice'],
+])
+const lessons = computed(() =>
+  app.schedules.filter((s) => {
+    const start = app.current?.start_date
+    if (s.weekday !== app.weekday) return false
+    if (!start) return true
+    const week =
+      Math.floor(
+        ((Date.parse(app.date) - Date.parse(start)) / 86400000 +
+          (new Date(start).getUTCDay() || 7) -
+          1) /
+          7,
+      ) + 1
+    return (
+      week >= s.week_start &&
+      week <= s.week_end &&
+      app.date >= start &&
+      (!app.current.end_date || app.date <= app.current.end_date)
+    )
+  }),
+)
 </script>
-
 <template>
-  <div class="page">
-    <section class="hero card">
-      <div>
-        <h1>前后端分离基础平台</h1>
-        <p class="muted">
-          Vue 3 + Vite 前端，Django + DRF + MySQL 后端，已配置开发代理与跨域。
-        </p>
+  <div class="hero">
+    <div class="wrap greeting">
+      <div class="inline">
+        <CalendarDays />{{
+          new Date(app.date).toLocaleDateString('zh-CN', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+            weekday: 'long',
+            timeZone: 'UTC',
+          })
+        }}
       </div>
-      <el-button :icon="Refresh" :loading="appStore.loading" @click="refreshHealth">
-        刷新状态
-      </el-button>
+      <h1>{{ greeting }}，{{ app.displayName }}</h1>
+      <div v-if="app.current" class="inline">
+        <button
+          class="primary"
+          @click="app.checkIn"
+          :disabled="app.checking || app.stats.checked_in_today"
+        >
+          <Check v-if="app.stats.checked_in_today" /><CalendarCheck v-else />{{
+            app.stats.checked_in_today ? '今日已打卡' : '今日打卡'
+          }}
+        </button>
+        <span>连续打卡 {{ app.stats.streak.current }} 天</span>
+      </div>
+      <button v-else class="primary" @click="app.stageForm = true"><Plus />创建学习阶段</button>
+    </div>
+  </div>
+  <div class="wrap home stack">
+    <section class="glass metrics">
+      <RouterLink v-for="[icon, label, value, unit, path] in metrics" :key="label" :to="path">
+        <i><component :is="icon" /></i>
+        <div>
+          <small>{{ label }}</small
+          ><strong>{{ value }}</strong> {{ unit }}
+        </div>
+      </RouterLink>
     </section>
-
-    <div class="grid">
-      <div class="card stat">
-        <div class="stat-label">后端服务</div>
-        <div class="stat-value">
-          <span class="dot" :class="health()?.status === 'ok' ? 'ok' : 'bad'" />
-          {{ health()?.status === 'ok' ? '正常' : '不可用' }}
+    <div class="columns"><TaskList compact /><Focus /></div>
+    <div class="columns">
+      <WeekChart />
+      <section class="glass">
+        <div class="spread">
+          <h2><GraduationCap />今日课程</h2>
+          <RouterLink class="link" to="/classroom">课表<ArrowUpRight /></RouterLink>
         </div>
-        <div class="muted">{{ health()?.service || '-' }}</div>
-      </div>
-
-      <div class="card stat">
-        <div class="stat-label">MySQL 连接</div>
-        <div class="stat-value">
-          <span class="dot" :class="health()?.database?.connected ? 'ok' : 'bad'" />
-          {{ health()?.database?.connected ? '已连接' : '未连接' }}
+        <div v-for="l in lessons" :key="l.id" class="row">
+          <b>{{ l.start_time }}</b>
+          <div class="item-text">
+            {{ l.course_name }}<small>{{ l.location }} {{ l.teacher }}</small>
+          </div>
         </div>
-        <div class="muted">
-          {{ health()?.database?.version || health()?.database?.error || '-' }}
-        </div>
-      </div>
-
-      <div class="card stat">
-        <div class="stat-label">服务器时间</div>
-        <div class="stat-value">{{ health()?.time || '-' }}</div>
-        <div class="muted">Asia/Shanghai</div>
-      </div>
-    </div>
-
-    <div class="section-title">
-      <h2>示例数据（/api/tasks/）</h2>
-      <span class="muted">共 {{ tasks.length }} 条</span>
-    </div>
-
-    <div class="card">
-      <div class="add-row">
-        <el-input
-          v-model="newTitle"
-          placeholder="输入一条任务，回车即可新增"
-          maxlength="100"
-          clearable
-          @keyup.enter="addTask"
-        />
-        <el-button type="primary" :icon="Plus" :loading="submitting" @click="addTask">
-          新增
-        </el-button>
-      </div>
-
-      <el-table v-loading="tasksLoading" :data="tasks" empty-text="暂无数据，先新增一条试试" style="width: 100%">
-        <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column prop="title" label="标题" min-width="200" />
-        <el-table-column prop="done" label="状态" width="110">
-          <template #default="{ row }">
-            <el-tag :type="row.done ? 'success' : 'info'" effect="light" round>
-              {{ row.done ? '已完成' : '进行中' }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="created_at" label="创建时间" width="180" />
-        <el-table-column label="操作" width="180" align="right">
-          <template #default="{ row }">
-            <el-button size="small" text type="primary" @click="toggleTask(row)">
-              {{ row.done ? '标记未完成' : '标记完成' }}
-            </el-button>
-            <el-button size="small" text type="danger" :icon="Delete" @click="removeTask(row)">
-              删除
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+        <div v-if="!lessons.length" class="empty"><CalendarDays />今天没有课程安排</div>
+      </section>
     </div>
   </div>
 </template>
-
-<style scoped>
-.hero {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  background: linear-gradient(120deg, #ffffff 40%, var(--brand-soft));
-}
-
-.hero h1 {
-  margin: 0 0 8px;
-  font-size: 24px;
-  letter-spacing: 0.2px;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 16px;
-}
-
-.stat-label {
-  font-size: 13px;
-  color: var(--text-muted);
-  margin-bottom: 10px;
-}
-
-.stat-value {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 18px;
-  font-weight: 600;
-  margin-bottom: 6px;
-}
-
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-
-.dot.ok {
-  background: #22c55e;
-  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
-}
-
-.dot.bad {
-  background: #ef4444;
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
-}
-
-.add-row {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-
-@media (max-width: 820px) {
-  .grid {
-    grid-template-columns: 1fr;
-  }
-
-  .hero {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-}
-</style>

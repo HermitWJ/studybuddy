@@ -1,0 +1,53 @@
+/* 学程 · 色彩面积设计目标，以常规学习页面为参考。
+   浅蓝画布 36%，白色玻璃及留白 35%，埃及蓝主操作与深色区域 13%，
+   石板蓝图标、图表与次级面板 8%，文字 5%，边框 2%，绯红提醒 1%。
+   状态色替换对应控件的默认色，绯红系总面积控制在 5% 以内。
+   default  主操作；hover  悬停；active  按下；disabled  禁用底色。
+   success  完成与打卡；warning  限时提醒；error  失败与表单校验。
+ */
+:root {
+  --navy: #06243e;
+  --slate: #6998c3;
+  --red: #dd1f13;
+  --canvas: #f0f5f9;
+  --ink: #102e47;
+  --muted: #536b80;
+  --line: rgba(105, 152, 195, 0.23);
+  --wash: #e9f1f8;
+  --default: var(--navy);
+  --hover: #214968;
+  --active: #041a2e;
+  --disabled: #dfe8ef;
+  --disabled-ink: #64798a;
+  --success: #305f83;
+  --warning: #ae2119;
+  --error: var(--red);
+  --el-color-primary: var(--navy);
+  --el-color-primary-light-3: var(--hover);
+  --el-color-primary-dark-2: var(--active);
+  --el-color-success: var(--success);
+  --el-color-success-light-9: #f1f7fb;
+  --el-color-success-light-8: #dce9f3;
+  --el-color-danger: var(--error);
+  --el-color-error: var(--error);
+  --el-color-warning: var(--warning);
+  --el-border-radius-base: 10px;
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  border: 1px solid rgba(105, 152, 195, 0.18);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 8px 32px rgba(6, 36, 62, 0.045);
+  padding: clamp(20px, 2vw, 30px);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .glass {
+    background: rgba(255, 255, 255, 0.95);
+  }
+}
