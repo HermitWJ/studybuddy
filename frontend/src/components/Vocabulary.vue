@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, watch, onMounted } from 'vue'
-import { BookOpen, Plus, Pencil, Trash2, ArrowRight } from 'lucide-vue-next'
-import { api, confirmAction, notify } from '@/api/request'
+import { BookOpen, Plus, Pencil, Trash2, ArrowRight, Upload, Sparkles } from 'lucide-vue-next'
+import { api, confirmAction, notify, uploadData } from '@/api/request'
 import { useAppStore } from '@/stores/app'
 import Modal from './Modal.vue'
 const props = defineProps({ wrong: Boolean })
@@ -11,6 +11,8 @@ const scope = ref('all')
 const bookId = ref('')
 const wrongWords = ref([])
 const draft = ref()
+const genDraft = ref()
+const pubDraft = ref()
 const book = ref()
 const words = ref([])
 const input = ref('')
@@ -57,6 +59,26 @@ async function save() {
   draft.value = null
   scope.value = 'mine'
   await load()
+}
+async function saveFromWrong() {
+  const { title, description } = genDraft.value
+  const res = await api.post('/word-books', {
+    title,
+    description,
+    from_wrong_book: true,
+    source_book_id: bookId.value ? Number(bookId.value) : undefined,
+  })
+  genDraft.value = null
+  await Promise.all([load(), wrongList(), app.refresh()])
+  notify('已生成词书「' + res.title + '」，可在「词海拾贝 · 我的词书」中学习')
+}
+async function savePublicBook() {
+  const { title, description, file } = pubDraft.value
+  const res = await api.post('/word-books/import-public', uploadData(file, { title, description }))
+  pubDraft.value = null
+  scope.value = 'public'
+  await load()
+  notify('公共词书「' + res.title + '」已上架（导入 ' + res.created + ' 词），全学段用户可用')
 }
 async function remove(b) {
   if (!(await confirmAction('删除「' + b.title + '」及其全部单词和学习记录？'))) return
@@ -138,9 +160,19 @@ async function finish() {
           <option v-for="b in books" :key="b.id" :value="b.id">{{ b.title }}</option>
         </select>
       </div>
-      <button class="primary" :disabled="!wrongWords.length" @click="study()">
-        复习生词<ArrowRight />
-      </button>
+      <div class="filters">
+        <button
+          class="soft"
+          :disabled="!wrongWords.length"
+          title="将当前生词复制生成一本新词书"
+          @click="genDraft = { title: '', description: '' }"
+        >
+          <Sparkles />生成我的词书
+        </button>
+        <button class="primary" :disabled="!wrongWords.length" @click="study()">
+          复习生词<ArrowRight />
+        </button>
+      </div>
     </div>
     <div class="row" v-for="w in wrongWords" :key="w.word_id">
       <div class="item-text">
@@ -160,7 +192,17 @@ async function finish() {
           <option value="mine">我的词书</option>
         </select>
       </div>
-      <button class="primary" @click="draft = {}"><Plus />新建词书</button>
+      <div class="filters">
+        <button
+          v-if="app.user.role === 'admin'"
+          type="button"
+          class="soft"
+          @click="pubDraft = { title: '', description: '', file: null }"
+        >
+          <Upload />上传公共词书
+        </button>
+        <button class="primary" @click="draft = {}"><Plus />新建词书</button>
+      </div>
     </div>
     <div class="tiles">
       <section class="glass stack" v-for="b in books" :key="b.id">
@@ -188,6 +230,19 @@ async function finish() {
   <Modal v-if="draft" :title="draft.id ? '编辑词书' : '新建词书'" :save="save" @close="draft = null">
     <label>书名<input v-model.trim="draft.title" required maxlength="100" /></label>
     <label>简介<textarea v-model="draft.description" maxlength="255" /></label>
+  </Modal>
+  <Modal v-if="genDraft" title="从生词本生成我的词书" submit="生成词书" :save="saveFromWrong" @close="genDraft = null">
+    <p class="tip">将把当前筛选范围内「不认识 / 模糊」的前 500 个生词复制为新词书，原词书和学习记录不变。</p>
+    <label>词书名称<input v-model.trim="genDraft.title" required maxlength="100" placeholder="例如：我的四级易错生词" /></label>
+    <label>简介<textarea v-model="genDraft.description" maxlength="255" /></label>
+  </Modal>
+  <Modal v-if="pubDraft" title="上传公共词书（管理员）" submit="上传并上架" :save="savePublicBook" @close="pubDraft = null">
+    <label>公共词书名<input v-model.trim="pubDraft.title" required maxlength="100" /></label>
+    <label>简介<textarea v-model="pubDraft.description" maxlength="255" /></label>
+    <label>词表文件（.xlsx 或 .csv，≤20MB）
+      <input type="file" required accept=".xlsx,.csv" @change="pubDraft.file = $event.target.files[0]" />
+    </label>
+    <small>列顺序：拼写、释义、音标（选填）、例句（选填），首行表头自动跳过；上传即上架，所有学段用户均可使用。</small>
   </Modal>
   <Modal
     v-if="book"

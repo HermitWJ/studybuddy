@@ -1,12 +1,25 @@
 """Request-ID 中间件与 JSON 行日志格式化。"""
 import json
 import logging
+import logging.handlers
 import time
 from uuid import uuid4
 
 from django.utils import timezone
 
 log = logging.getLogger("studypath")
+
+
+class SafeTimedRotatingFileHandler(logging.handlers.TimedRotatingFileHandler):
+    """兼容 Windows 文件占用的按天切割日志：文件被其他进程（如 runserver 重载父进程）打开时跳过本次切割，顺延到下一次。"""
+
+    def doRollover(self):
+        try:
+            super().doRollover()
+        except PermissionError:
+            if self.stream is None and not self.delay:
+                self.stream = self._open()
+            self.rolloverAt = self.computeRollover(int(time.time()))
 
 
 class JsonLogFormatter(logging.Formatter):

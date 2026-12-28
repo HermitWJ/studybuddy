@@ -58,6 +58,8 @@ PY_DIST_ALIAS = {
     "dotenv": "python-dotenv",
     "mysqldb": "mysqlclient",
     "pil": "pillow",
+    "fitz": "pymupdf",
+    "pptx": "python-pptx",
     "yaml": "pyyaml",
     "jwt": "pyjwt",
     "cv2": "opencv-python",

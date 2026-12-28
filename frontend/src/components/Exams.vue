@@ -1,10 +1,12 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { Plus, Pencil, Trash2, FileCheck2, ArrowRight } from 'lucide-vue-next'
-import { api, confirmAction } from '@/api/request'
+import { api, confirmAction, notify } from '@/api/request'
 import { useAppStore } from '@/stores/app'
 import Modal from './Modal.vue'
 import Paper from './Paper.vue'
+import AiQaPanel from '@/components/ai/AiQaPanel.vue'
+import AiQuizModal from './AiQuizModal.vue'
 import { types, choices } from '@/api/questions'
 
 const props = defineProps({ tab: String })
@@ -16,14 +18,27 @@ const draft = ref()
 const options = ref('')
 const compose = ref()
 const paper = ref()
+const qa = ref()
 const filters = ref({})
+const collections = ref([])
+const activeColl = ref('')
+const collForm = ref()
+const assignModal = ref()
+const aiQuizOpen = ref(false)
 const difficulties = { easy: '简单', medium: '中等', hard: '困难' }
 let version = 0
+async function loadCollections() {
+  collections.value = await api.get('/wrong-collections').catch(() => [])
+}
 async function load() {
   const paths = { 题库: '/questions', 练习卷: '/papers', 错题本: '/wrong-book' }
   const id = ++version
-  const params = Object.fromEntries(Object.entries(filters.value).filter(([, v]) => v !== ''))
-  const data = await api.get(paths[props.tab], params)
+  const params = Object.fromEntries(
+    Object.entries(filters.value).filter(([, v]) => v !== '' && v !== undefined),
+  )
+  let url = paths[props.tab]
+  if (props.tab === '错题本' && activeColl.value) url = `/wrong-collections/${activeColl.value}/questions`
+  const data = await api.get(url, params)
   if (id === version) rows.value = data
 }
 watch(
@@ -31,10 +46,67 @@ watch(
   () => {
     filters.value = {}
     rows.value = []
+    activeColl.value = ''
+    if (props.tab === '错题本') loadCollections()
     load()
   },
   { immediate: true },
 )
+watch(activeColl, load)
+function currentColl() {
+  return collections.value.find((c) => String(c.id) === String(activeColl.value)) || null
+}
+async function saveColl() {
+  const { id, title, description } = collForm.value
+  if (id) await api.patch('/wrong-collections/' + id, { title, description })
+  else {
+    const c = await api.post('/wrong-collections', { title, description })
+    collForm.value = null
+    await loadCollections()
+    activeColl.value = c.id
+    return
+  }
+  collForm.value = null
+  await loadCollections()
+}
+async function removeCurrentColl() {
+  const c = currentColl()
+  if (!c) return
+  if (!(await confirmAction(`删除错题本「${c.title}」？只会移除归类，不会删除题目本身。`, '删除'))) return
+  await api.delete('/wrong-collections/' + c.id)
+  activeColl.value = ''
+  await loadCollections()
+}
+async function repracticeCurrent() {
+  const ids = rows.value.map((r) => r.question_id).filter(Boolean).slice(0, 100)
+  if (!ids.length) return
+  const c = currentColl()
+  const data = await api.post('/papers', { title: (c ? c.title : '错题') + ' · 重练', question_ids: ids })
+  openPaper(data)
+}
+function openAssign(qids) {
+  assignModal.value = { qids, selected: [] }
+}
+async function saveAssign() {
+  const m = assignModal.value
+  if (!m.selected.length) throw new Error('请至少选择一本错题本')
+  for (const cid of m.selected) {
+    await api.post(`/wrong-collections/${cid}/items`, { question_ids: m.qids })
+  }
+  notify('已加入所选错题本')
+  await loadCollections()
+}
+async function removeFromColl(w) {
+  await api.delete(`/wrong-collections/${activeColl.value}/items/${w.question_id}`)
+  await Promise.all([load(), loadCollections()])
+}
+function onAiCreated(count) {
+  notify(`已入库 ${count} 道 AI 生成题目`)
+  if (props.tab === '题库') {
+    filters.value.source = 'ai'
+    load()
+  }
+}
 function edit(q = {}) {
   const {
     id,
@@ -136,6 +208,7 @@ async function toggle(w) {
       <div class="spread">
         <h2>我的选题 · {{ selected.length }}</h2>
         <div class="filters">
+          <button class="soft" @click="aiQuizOpen = true">AI 生成题库</button>
           <button class="soft" @click="edit()"><Plus />录入题目</button>
           <button class="soft" @click="make('random')">随机组卷</button>
           <button class="primary" :disabled="!selected.length" @click="make('manual')">选题组卷</button>
@@ -158,6 +231,11 @@ async function toggle(w) {
         <select v-model="filters.qtype" aria-label="题型" @change="load">
           <option :value="undefined">全部题型</option>
           <option v-for="(v, k) in types" :key="k" :value="k">{{ v }}</option>
+        </select>
+        <select v-model="filters.source" aria-label="题目来源方式" @change="load">
+          <option :value="undefined">全部来源类型</option>
+          <option value="manual">手动录入</option>
+          <option value="ai">AI 生成</option>
         </select>
         <input v-model.trim="filters.chapter" placeholder="章节" maxlength="64" />
         <input v-model.trim="filters.keyword" placeholder="搜索题干" maxlength="50" />
@@ -207,30 +285,69 @@ async function toggle(w) {
       </div>
     </template>
     <template v-else>
-      <div class="spread">
+      <div class="spread coll-bar">
         <div class="filters">
+          <select v-model="activeColl" aria-label="错题本选择">
+            <option value="">全部错题（自动池）</option>
+            <option v-for="c in collections" :key="c.id" :value="c.id">{{ c.title }}（{{ c.question_count }}）</option>
+          </select>
           <select v-model="filters.is_mastered" @change="load" aria-label="掌握状态">
-            <option :value="undefined">全部错题</option>
+            <option :value="undefined">全部状态</option>
             <option value="0">未掌握</option>
             <option value="1">已掌握</option>
           </select>
+          <button type="button" class="soft" @click="collForm = { title: '', description: '' }">新建错题本</button>
+          <template v-if="activeColl">
+            <button
+              type="button"
+              class="link"
+              @click="collForm = { id: currentColl()?.id, title: currentColl()?.title, description: currentColl()?.description }"
+            >
+              重命名
+            </button>
+            <button type="button" class="link" @click="removeCurrentColl">删除本册</button>
+          </template>
         </div>
-        <button class="primary" @click="make('wrong')">错题重练</button>
+        <button v-if="activeColl" type="button" class="primary" :disabled="!rows.length" @click="repracticeCurrent">本册错题重练</button>
+        <button v-else class="primary" @click="make('wrong')">错题重练</button>
       </div>
       <div class="row" v-for="w in rows" :key="w.id">
         <details class="item-text">
           <summary>
             {{ w.question.stem
-            }}<small>答错 {{ w.wrong_count }} 次 · {{ w.is_mastered ? '已掌握' : '未掌握' }}</small>
+            }}<small>{{
+              activeColl ? '本册收录' : `答错 ${w.wrong_count || 1} 次` }} · {{ w.is_mastered ? '已掌握' : '未掌握'
+            }}</small>
           </summary>
           <p v-for="(v, k) in choices(w.question)" :key="k">{{ k }}. {{ v }}</p>
           <p>答案 {{ w.question.answer }}　{{ w.question.analysis }}</p>
         </details>
-        <button class="soft" @click="toggle(w)">{{ w.is_mastered ? '取消掌握' : '标记掌握' }}</button>
+        <button class="soft" @click="qa = { id: w.question_id, stem: w.question?.stem || '' }">问 AI</button>
+        <template v-if="activeColl">
+          <button type="button" class="soft" @click="removeFromColl(w)">移出本册</button>
+        </template>
+        <template v-else>
+          <button class="soft" @click="openAssign([w.question_id])">加入错题本</button>
+          <button class="soft" @click="toggle(w)">{{ w.is_mastered ? '取消掌握' : '标记掌握' }}</button>
+        </template>
       </div>
     </template>
     <div v-if="!rows.length" class="empty">暂无记录</div>
   </section>
+  <AiQaPanel v-if="qa" :question-id="qa.id" :stem="qa.stem" @close="qa = null" />
+  <AiQuizModal v-if="aiQuizOpen" @close="aiQuizOpen = false" @created="onAiCreated" />
+  <Modal v-if="collForm" :title="collForm.id ? '重命名错题本' : '新建错题本'" :save="saveColl" @close="collForm = null">
+    <label>错题本名称<input v-model.trim="collForm.title" required maxlength="64" placeholder="例如：高数期末错题" /></label>
+    <label>简介<textarea v-model="collForm.description" maxlength="255" /></label>
+  </Modal>
+  <Modal v-if="assignModal" title="加入我的错题本" submit="加入所选错题本" :save="saveAssign" @close="assignModal = null">
+    <p v-if="!collections.length">还没有自建错题本，请先关闭此窗口点「新建错题本」创建一本。</p>
+    <template v-else>
+      <label v-for="c in collections" :key="c.id" class="inline">
+        <input v-model="assignModal.selected" type="checkbox" :value="c.id" />{{ c.title }}（{{ c.question_count }} 题）
+      </label>
+    </template>
+  </Modal>
   <Modal
     v-if="draft"
     :title="draft.id ? '编辑题目' : '录入题目'"

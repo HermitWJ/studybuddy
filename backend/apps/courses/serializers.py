@@ -1,7 +1,11 @@
 """课程、课表序列化器。"""
+import re
+
 from rest_framework import serializers
 
 from .models import Course, ScheduleItem
+
+COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
 
 class CourseSerializer(serializers.ModelSerializer):
@@ -96,3 +100,57 @@ class ResourceUpdateSerializer(serializers.Serializer):
     title = serializers.CharField(min_length=1, max_length=150, trim_whitespace=True, required=False)
     category = serializers.CharField(max_length=64, allow_blank=True, required=False)
     course_id = serializers.IntegerField(min_value=1, allow_null=True, required=False)
+
+
+class RectField(serializers.ListField):
+    """单个归一化矩形 [x, y, w, h]。"""
+
+    def __init__(self, **kwargs):
+        super().__init__(child=serializers.FloatField(min_value=0.0, max_value=1.0), min_length=4, max_length=4, **kwargs)
+
+
+class NoteBaseSerializer(serializers.Serializer):
+    """批注通用字段校验。"""
+
+    note_type = serializers.ChoiceField(choices=["text", "highlight"], required=False, default="text")
+    content = serializers.CharField(max_length=2000, allow_blank=True, required=False, default="")
+    color = serializers.CharField(max_length=16, required=False, default="#fde047")
+    rects = serializers.ListField(child=RectField(), min_length=1, max_length=20, required=False, allow_null=True)
+    is_key = serializers.BooleanField(required=False, default=False)
+
+    def validate_color(self, value: str) -> str:
+        if not COLOR_RE.match(value or ""):
+            raise serializers.ValidationError("颜色须为 #RRGGBB 格式")
+        return value.lower()
+
+    def validate(self, attrs):
+        note_type = attrs.get("note_type", "text")
+        rects = attrs.get("rects")
+        if note_type == "highlight" and not rects:
+            raise serializers.ValidationError({"rects": "荧光标注必须包含至少一个位置矩形"})
+        if note_type == "highlight" and attrs.get("content") is None:
+            attrs["content"] = ""
+        return attrs
+
+
+class NoteCreateSerializer(NoteBaseSerializer):
+    page_no = serializers.IntegerField(min_value=1, max_value=9999)
+    from_ai = serializers.BooleanField(required=False, default=False)
+
+
+class NoteUpdateSerializer(serializers.Serializer):
+    """批注局部更新。"""
+
+    content = serializers.CharField(max_length=2000, allow_blank=True, required=False)
+    color = serializers.CharField(max_length=16, required=False)
+    rects = serializers.ListField(child=RectField(), min_length=1, max_length=20, required=False, allow_null=True)
+    is_key = serializers.BooleanField(required=False)
+
+    def validate_color(self, value: str) -> str:
+        if not COLOR_RE.match(value or ""):
+            raise serializers.ValidationError("颜色须为 #RRGGBB 格式")
+        return value.lower()
+
+
+class TimetableImportQuerySerializer(serializers.Serializer):
+    stage_id = serializers.IntegerField(min_value=1, required=False)

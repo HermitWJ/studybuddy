@@ -41,6 +41,10 @@ def register(username: str, password: str, edu_level: str = "college") -> tuple[
         with transaction.atomic():
             user = User.objects.create_user(username=username, password=password, role="student", edu_level=edu_level)
             UserSetting.objects.create(user_id=user.id)
+            from apps.ai.models import UserAiConfig
+            from apps.ai.services import default_user_ai_config_kwargs
+
+            UserAiConfig.objects.create(user_id=user.id, **default_user_ai_config_kwargs())
     except IntegrityError as exc:
         raise ConflictError("用户名已存在") from exc
     return user, issue_tokens(user)

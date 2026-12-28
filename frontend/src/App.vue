@@ -11,13 +11,17 @@ import {
   GraduationCap,
   Plus,
   UserRound,
+  Sparkles,
 } from 'lucide-vue-next'
 import { useAppStore } from '@/stores/app'
+import { useAiStore } from '@/stores/ai'
 import { api, mediaUrl, notify } from '@/api/request'
 import Modal from '@/components/Modal.vue'
 import Brand from '@/components/Brand.vue'
+import AiSetupWizard from '@/components/ai/AiSetupWizard.vue'
 
 const app = useAppStore()
+const ai = useAiStore()
 const route = useRoute()
 const nav = [
   ['/', '学习概览', LayoutDashboard],
@@ -34,6 +38,13 @@ watch(
   () => route.meta.public,
   (isPublic) => {
     if (isPublic === false && !app.ready) app.load()
+  },
+  { immediate: true },
+)
+watch(
+  () => app.ready,
+  (ok) => {
+    if (ok) ai.fetchConfig().catch(() => {})
   },
   { immediate: true },
 )
@@ -84,6 +95,16 @@ function changeStage(event) {
           >
         </nav>
         <div class="inline actions" v-if="app.ready">
+          <button
+            v-if="ai.config && ai.config.server_enabled"
+            type="button"
+            class="soft ai-chip"
+            :data-state="ai.state"
+            title="AI 学习助手设置"
+            @click="ai.openWizard()"
+          >
+            <Sparkles /><span>{{ ai.chipText }}</span>
+          </button>
           <RouterLink
             to="/plan"
             v-if="app.session"
@@ -163,5 +184,33 @@ function changeStage(event) {
         ><label>结束日期<input type="date" :min="dates.start" v-model="dates.end" /></label>
       </div>
     </Modal>
+    <AiSetupWizard />
   </template>
 </template>
+
+<style scoped>
+.ai-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  padding: 6px 12px;
+  min-height: 36px;
+}
+.ai-chip::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+.ai-chip[data-state='active']::before {
+  background: #16a34a;
+}
+.ai-chip[data-state='untested']::before {
+  background: #eab308;
+}
+.ai-chip[data-state='invalid']::before {
+  background: #dc2626;
+}
+</style>

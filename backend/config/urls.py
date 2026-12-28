@@ -11,9 +11,9 @@ from rest_framework.permissions import AllowAny
 from apps.analytics.urls_report import urlpatterns as report_urls
 from apps.analytics.urls_stats import urlpatterns as stats_urls
 from apps.analytics.views import health as v1_health
+from apps.ai.urls import urlpatterns as ai_urls
 from apps.common.codes import BizCode
 from apps.common.exceptions import BusinessException
-from apps.common.response import envelope
 from apps.courses.urls_course import urlpatterns as course_urls
 from apps.courses.urls_resource import urlpatterns as resource_urls
 from apps.courses.urls_schedule import urlpatterns as schedule_urls
@@ -73,6 +73,7 @@ urlpatterns = [
     *wrong_urls,
     *stats_urls,
     *report_urls,
+    *ai_urls,
     # 未匹配的 /api/v1 路径统一信封 40402，不走 legacy /api 路由
     re_path(r"^api/v1/", api_route_not_found),
     # 旧脚手架兼容（/api/health/、/api/tasks/）

@@ -15,6 +15,20 @@ class WordBookSerializer(serializers.Serializer):
     )
 
 
+class WordBookCreateSerializer(WordBookSerializer):
+    """词书创建扩展：支持从生词本复制生成。"""
+
+    from_wrong_book = serializers.BooleanField(required=False, default=False)
+    source_book_id = serializers.IntegerField(required=False, min_value=1, allow_null=True, default=None)
+
+
+class PublicWordBookImportSerializer(serializers.Serializer):
+    """管理员上传公共词书元数据。"""
+
+    title = serializers.CharField(min_length=1, max_length=100, trim_whitespace=True)
+    description = serializers.CharField(max_length=255, allow_blank=True, required=False, default="")
+
+
 class WordItemSerializer(serializers.Serializer):
     """单词字段校验。"""
 

@@ -13,13 +13,45 @@ import {
 import { api, confirmAction, mediaUrl, uploadData, warn } from '@/api/request'
 import { useAppStore, weekdays } from '@/stores/app'
 import Modal from '@/components/Modal.vue'
+import CourseReader from '@/components/CourseReader.vue'
+import { formatWeekRange, inWeek } from '@/utils/weeks'
+
 const app = useAppStore()
+const readerResource = ref()
+const importOpen = ref(false)
+const importForm = ref({ stage_id: null, file: null })
+const importReport = ref(null)
+
+function openImportSchedule() {
+  importForm.value = { stage_id: app.current?.id || null, file: null }
+  importOpen.value = true
+}
+
+async function saveScheduleImport() {
+  const f = importForm.value.file
+  if (!f) throw new Error('请选择 .xls 或 .xlsx 课表文件')
+  importReport.value = await api.post('/schedules/import', uploadData(f, { stage_id: importForm.value.stage_id }), {
+    timeout: 60000,
+  })
+  importOpen.value = false
+  await app.refresh()
+}
+
+async function downloadImportTemplate() {
+  const blob = await api.download('/schedules/import-template')
+  const url = URL.createObjectURL(new Blob([blob]))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = '课表导入标准模板.xlsx'
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 3000)
+}
 const tab = ref('课程表')
 const week = ref('')
 const list = ref(false)
-const lessons = computed(() =>
-  app.schedules.filter((l) => !week.value || (l.week_start <= week.value && l.week_end >= week.value)),
-)
+const lessons = computed(() => app.schedules.filter((l) => inWeek(l, week.value)))
 const course = ref()
 const lesson = ref()
 const resource = ref()
@@ -123,6 +155,10 @@ function closePreview() {
 }
 onUnmounted(closePreview)
 async function openFile(r) {
+  if (r.file_type === 'pdf') {
+    readerResource.value = r
+    return
+  }
   try {
     const response = await fetch(mediaUrl(r.url))
     if (!response.ok) throw new Error()
@@ -162,6 +198,7 @@ async function openFile(r) {
             <option v-for="n in 60" :key="n" :value="n">第 {{ n }} 周</option>
           </select>
           <button class="soft" @click="list = !list">{{ list ? '周视图' : '列表' }}</button>
+          <button type="button" class="soft" @click="openImportSchedule"><Upload />导入课表</button>
           <button class="primary" @click="addLesson">
             <Plus />{{ app.courses.length ? '添加排课' : '新建课程' }}
           </button>
@@ -175,7 +212,7 @@ async function openFile(r) {
             <small>{{ l.start_time }}–{{ l.end_time }}</small
             ><small>{{ l.location }} {{ l.teacher }}</small>
             <div class="spread">
-              <small>{{ l.week_start }}–{{ l.week_end }} 周</small
+              <small>{{ formatWeekRange(l) }}</small
               ><button class="icon" title="删除排课" @click="remove('schedules', l.id)">
                 <Trash2 />
               </button>
@@ -237,10 +274,20 @@ async function openFile(r) {
         <div class="item-text">
           <strong>{{ r.title }}</strong
           ><small
+            ><template v-if="r.course_name">{{ r.course_name }} · </template
             >{{ r.public ? '公共' : archived.has(r.course_id) ? '已归档' : '个人' }} ·
             {{ r.category || r.file_type }} · {{ Math.ceil(r.file_size / 1024) }} KB</small
           >
         </div>
+        <button
+          v-if="['pdf', 'ppt', 'pptx'].includes(r.file_type)"
+          type="button"
+          class="soft"
+          title="页图阅读、打字/荧光批注与 AI 答疑"
+          @click="readerResource = r"
+        >
+          阅读批注
+        </button>
         <button
           v-if="['pdf', 'jpg', 'jpeg', 'png', 'gif'].includes(r.file_type)"
           class="link"
@@ -344,13 +391,31 @@ async function openFile(r) {
       >
     </Modal>
     <Modal v-if="preview" wide :title="preview.title" @close="closePreview">
-      <iframe v-if="preview.pdf" :src="preview.src" title="课件预览" /><img
-        v-else
-        class="preview"
-        :src="preview.src"
-        alt="资料预览"
-      />
+      <img class="preview" :src="preview.src" alt="资料预览" />
       <a class="soft" :href="mediaUrl(preview.url)" download>下载文件</a>
+    </Modal>
+    <CourseReader v-if="readerResource" :resource="readerResource" @close="readerResource = null" />
+    <Modal v-if="importOpen" title="导入学期课表（.xls / .xlsx）" submit="开始导入" :save="saveScheduleImport" @close="importOpen = false">
+      <p>支持学校教务系统导出的 .xls 课表或下方标准模板；自动创建缺失课程，时间冲突或重复行跳过并生成报告。</p>
+      <label>
+        导入到学习阶段
+        <select v-model="importForm.stage_id" required>
+          <option v-for="s in app.stages.filter((s) => s.status === 'active')" :key="s.id" :value="s.id">{{ s.name }}</option>
+        </select>
+      </label>
+      <label>课表文件<input type="file" required accept=".xls,.xlsx" @change="importForm.file = $event.target.files[0]" /></label>
+      <button type="button" class="link" @click="downloadImportTemplate">下载标准 Excel 导入模板</button>
+    </Modal>
+    <Modal v-if="importReport" :title="'课表导入报告（成功 ' + importReport.created + ' 条）'" submit="完成" :save="() => (importReport = null)" @close="importReport = null">
+      <p>
+        新增排课 {{ importReport.created }} 条，自动新建课程 {{ importReport.courses_created }} 门；跳过重复
+        {{ importReport.skipped_duplicate }} 条，跳过冲突 {{ importReport.skipped_conflict }} 条，解析失败
+        {{ importReport.failed }} 条。<span v-if="importReport.term_text">（文件学年学期：{{ importReport.term_text }}）</span>
+      </p>
+      <div v-if="importReport.errors?.length" class="scroll stack">
+        <small v-for="(e, i) in importReport.errors" :key="i">第 {{ e.row }} 行{{ e.weekday ? '（周' + e.weekday + '）' : '' }}：{{ e.reason }}</small>
+      </div>
+      <p v-else>全部排课均已成功导入，无跳过项。</p>
     </Modal>
   </div>
 </template>

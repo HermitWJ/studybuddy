@@ -81,19 +81,30 @@ class Resource(models.Model):
 
 
 class ResourceNote(models.Model):
-    """resource_note 课件批注（二期使用，一期建表）。"""
+    """resource_note 课件批注：按用户隔离，支持打字笔记与荧光高亮。"""
 
     resource_id = models.BigIntegerField()
+    user_id = models.BigIntegerField("批注用户", default=0)
     page_no = models.PositiveIntegerField("页码", default=1)
-    content = models.TextField("批注内容")
+    note_type = models.CharField(
+        "批注类型", max_length=16, choices=[("text", "打字笔记"), ("highlight", "荧光标注")], default="text"
+    )
+    content = models.TextField("批注内容", blank=True, default="")
+    color = models.CharField("颜色", max_length=16, default="#fde047")
+    rects = models.JSONField("归一化位置矩形", null=True, blank=True)
     is_key = models.BooleanField("重点", default=False)
+    from_ai = models.BooleanField("来自AI", default=False)
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         db_table = "resource_note"
         verbose_name = "课件批注"
         verbose_name_plural = "课件批注"
-        indexes = [models.Index(fields=["resource_id", "page_no"], name="idx_res_page")]
+        indexes = [
+            models.Index(fields=["resource_id", "page_no"], name="idx_res_page"),
+            models.Index(fields=["user_id", "resource_id", "page_no"], name="idx_note_user_res"),
+        ]
 
 
 class VideoRecord(models.Model):
