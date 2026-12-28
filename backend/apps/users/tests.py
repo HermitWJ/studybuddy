@@ -280,3 +280,30 @@ class TrustedProxyThrottleTests(APITestCase):
             )
         self.assertEqual(SysLog.objects.filter(action="login_failed", ip="198.51.100.20").count(), 3)
         self.assertEqual(SysLog.objects.filter(action="login_failed", ip="1.2.3.4").count(), 0)
+
+
+class UserAiDefaultConfigTests(APITestCase):
+    def test_注册成功默认AI配置行与UserSetting同事务创建且失败整体回滚(self):
+        from apps.ai.models import UserAiConfig
+
+        resp = self.client.post(
+            "/api/v1/auth/register",
+            {"username": "ai_default_u", "password": "Secret@123"},
+            format="json",
+        )
+        self.assertEqual(resp.status_code, 201)
+        u = User.objects.get(username="ai_default_u")
+        cfg = UserAiConfig.objects.get(user_id=u.id)
+        self.assertEqual(cfg.provider, "deepseek")
+        self.assertEqual(cfg.api_key_cipher, "")
+        self.assertTrue(UserSetting.objects.filter(user_id=u.id).exists())
+
+        # 重名注册冲突 → 不会给已存在用户重复建 AI 配置行
+        before = UserAiConfig.objects.count()
+        resp2 = self.client.post(
+            "/api/v1/auth/register",
+            {"username": "ai_default_u", "password": "Secret@123"},
+            format="json",
+        )
+        self.assertEqual(resp2.json()["code"], 40901)
+        self.assertEqual(UserAiConfig.objects.count(), before)

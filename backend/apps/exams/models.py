@@ -33,6 +33,9 @@ class Question(models.Model):
     )
     edu_level = models.CharField("学段", max_length=16, default="college")
     status = models.PositiveSmallIntegerField("状态 0草稿/1上架/2下架", default=0)
+    source = models.CharField(
+        "题目来源", max_length=16, choices=[("manual", "手动"), ("ai", "AI生成")], default="manual"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -138,3 +141,43 @@ class WrongBook(models.Model):
             models.UniqueConstraint(fields=["user_id", "question_id"], name="uk_user_question"),
         ]
         indexes = [models.Index(fields=["user_id", "wrong_count"], name="idx_user_count")]
+
+
+class WrongCollection(models.Model):
+    """wrong_collection 用户自建错题本册（与自动错题池 WrongBook 独立共存）。"""
+
+    user_id = models.BigIntegerField()
+    title = models.CharField("错题本名称", max_length=64)
+    description = models.CharField("简介", max_length=255, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "wrong_collection"
+        verbose_name = "错题本册"
+        verbose_name_plural = "错题本册"
+        constraints = [
+            models.UniqueConstraint(fields=["user_id", "title"], name="uk_wc_user_title"),
+        ]
+        indexes = [models.Index(fields=["user_id", "created_at"], name="idx_wc_user_time")]
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class WrongCollectionItem(models.Model):
+    """wrong_collection_item 册内题目关联（支持同一题进多本册）。"""
+
+    collection_id = models.BigIntegerField()
+    user_id = models.BigIntegerField()
+    question_id = models.BigIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "wrong_collection_item"
+        verbose_name = "错题本册题目"
+        verbose_name_plural = "错题本册题目"
+        constraints = [
+            models.UniqueConstraint(fields=["collection_id", "question_id"], name="uk_wci_coll_q"),
+        ]
+        indexes = [models.Index(fields=["user_id", "question_id"], name="idx_wci_user_q")]

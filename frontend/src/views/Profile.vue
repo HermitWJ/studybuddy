@@ -1,10 +1,12 @@
 <script setup>
 import { ref } from 'vue'
-import { UserRound, Plus, Pencil, Archive, GraduationCap, Target, LogOut, Camera } from 'lucide-vue-next'
+import { UserRound, Plus, Pencil, Archive, GraduationCap, Target, LogOut, Camera, Sparkles } from 'lucide-vue-next'
 import { useAppStore } from '@/stores/app'
+import { useAiStore } from '@/stores/ai'
 import { api, mediaUrl, signOut, confirmAction, uploadData, warn, notify } from '@/api/request'
 import Modal from '@/components/Modal.vue'
 const app = useAppStore()
+const ai = useAiStore()
 const profile = ref()
 const goal = ref()
 const history = ref()
@@ -124,6 +126,22 @@ async function review(s) {
         </div>
       </section>
     </div>
+    <section class="glass stack" v-if="ai.config && ai.config.server_enabled">
+      <div class="spread">
+        <h2><Sparkles />AI 学习助手</h2>
+        <button class="soft" @click="ai.openWizard()"><Pencil />AI 接入设置</button>
+      </div>
+      <div class="spread">
+        <div>
+          <b>{{ ai.chipText }}</b>
+          <small v-if="ai.config.configured">
+            　{{ ai.config.provider }} · {{ ai.config.model }} · {{ ai.config.key_mask }} · 今日剩余
+            {{ ai.config.quota?.remaining ?? 0 }} 次
+          </small>
+          <small v-else>　尚未填写 API Key，可在向导内查看 DeepSeek / 智谱免费额度领取指引</small>
+        </div>
+      </div>
+    </section>
     <section class="glass">
       <div class="spread">
         <h2><GraduationCap />学习阶段</h2>

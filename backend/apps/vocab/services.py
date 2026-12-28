@@ -1,28 +1,47 @@
 """词书、复习队列、掌握度与生词本业务服务。"""
+import csv
+import io
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import F, Sum
+from django.db.models import F, Q, Sum
 from django.utils import timezone
 
-from apps.common.exceptions import DataNotOwnedError, NotFoundError, ValidationError
-from apps.common.visibility import STATUS_PUBLISHED, public_or_owner_q
+from apps.common.exceptions import (
+    DataNotOwnedError,
+    NotFoundError,
+    PayloadTooLargeError,
+    ServiceError,
+    UnsupportedFileError,
+    ValidationError,
+)
+from apps.common.visibility import STATUS_PUBLISHED
 
 from .models import ReviewLog, UserWord, Word, WordBook
+from .serializers import WordItemSerializer
 
 REVIEW_INTERVAL_DAYS = {"unknown": 1, "fuzzy": 2, "clear": 7}
 MASTERY_PRIORITY = {"unknown": 0, "fuzzy": 1, "clear": 3}
 UNLEARNED_PRIORITY = 2
 DEFAULT_QUEUE_LIMIT = 20
+MAX_IMPORT_WORDS = 2000
+MAX_WRONG_BOOK_SOURCE = 500
+MAX_IMPORT_FILE_BYTES = 20 * 1024 * 1024
+WORD_FILE_EXTS = (".xlsx", ".csv")
+
+
+def _public_book_q() -> Q:
+    """上架的公共词书（全学段可见，不限制 edu_level）。"""
+    return Q(owner_id__isnull=True, status=STATUS_PUBLISHED)
 
 
 def visible_books_qs(user_id: int, edu_level: str, scope: str = "all"):
-    """公共词书（上架且同学段）+ 本人词书。"""
+    """公共词书（上架、全学段）+ 本人词书。"""
     if scope == "public":
-        return WordBook.objects.filter(owner_id__isnull=True, status=STATUS_PUBLISHED, edu_level=edu_level)
+        return WordBook.objects.filter(_public_book_q())
     if scope == "mine":
         return WordBook.objects.filter(owner_id=user_id)
-    return WordBook.objects.filter(public_or_owner_q(user_id, edu_level))
+    return WordBook.objects.filter(_public_book_q() | Q(owner_id=user_id))
 
 
 def visible_books(user_id: int, edu_level: str, scope: str = "all") -> list[dict]:
@@ -55,7 +74,7 @@ def get_visible_book(user_id: int, edu_level: str, book_id: int) -> WordBook:
     if b is None:
         raise NotFoundError("词书不存在")
     is_owner = b.owner_id is not None and b.owner_id == user_id
-    is_public_visible = b.owner_id is None and b.status == STATUS_PUBLISHED and b.edu_level == edu_level
+    is_public_visible = b.owner_id is None and b.status == STATUS_PUBLISHED
     if not (is_owner or is_public_visible):
         if b.owner_id is None:
             raise NotFoundError("词书不存在或已下架")
@@ -73,6 +92,150 @@ def create_book(user_id: int, data: dict) -> WordBook:
         edu_level=data.get("edu_level") or "college",
         status=STATUS_PUBLISHED,
     )
+
+
+@transaction.atomic
+def create_book_from_wrong(user_id: int, edu_level: str, title: str, description: str = "",
+                           source_book_id: int | None = None) -> WordBook:
+    """从生词本（unknown / fuzzy）复制前 500 个单词生成一本新的「我的词书」，不影响原学习记录。"""
+    word_qs = Word.objects.all()
+    if source_book_id is not None:
+        get_visible_book(user_id, edu_level, source_book_id)
+        word_qs = word_qs.filter(book_id=source_book_id)
+    uw_qs = (
+        UserWord.objects.filter(user_id=user_id, mastery__in=["unknown", "fuzzy"])
+        .order_by("mastery", "-updated_at")
+    )
+    raw_ids = list(
+        uw_qs.filter(word_id__in=word_qs.values_list("id", flat=True))
+        .values_list("word_id", flat=True)[:MAX_WRONG_BOOK_SOURCE]
+    )
+    word_ids = list(dict.fromkeys(raw_ids))
+    if not word_ids:
+        raise ValidationError("生词本暂无单词，无法生成词书")
+    w_map = {w.id: w for w in Word.objects.filter(pk__in=word_ids)}
+    book = create_book(user_id, {"title": title, "description": description, "edu_level": edu_level})
+    Word.objects.bulk_create([
+        Word(
+            book_id=book.id,
+            spelling=w.spelling,
+            phonetic=w.phonetic,
+            meaning=w.meaning,
+            example=w.example,
+        )
+        for wid in word_ids
+        if (w := w_map.get(wid)) is not None
+    ], batch_size=500)
+    return book
+
+
+def _rows_from_xlsx(raw: bytes) -> list:
+    try:
+        from openpyxl import load_workbook
+    except ImportError as exc:
+        raise ServiceError("Excel 解析组件 openpyxl 尚未安装，请先执行 pip install -r requirements.txt") from exc
+    try:
+        wb = load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+        try:
+            ws = wb.worksheets[0]
+            return list(ws.iter_rows(values_only=True, max_row=MAX_IMPORT_WORDS + 50))
+        finally:
+            wb.close()
+    except ValidationError:
+        raise
+    except Exception as exc:
+        raise ValidationError("无法解析 Excel 文件，请确认是有效的 .xlsx 文件且未损坏") from exc
+
+
+def _rows_from_csv(raw: bytes) -> list:
+    for encoding in ("utf-8-sig", "gb18030"):
+        try:
+            text = raw.decode(encoding)
+            break
+        except UnicodeDecodeError:
+            continue
+    else:
+        raise ValidationError("CSV 文件编码无法识别，请另存为 UTF-8 编码的 CSV")
+    try:
+        return list(csv.reader(io.StringIO(text)))
+    except csv.Error as exc:
+        raise ValidationError("CSV 文件格式不正确") from exc
+
+
+def _is_header_row(cells: list[str]) -> bool:
+    return cells[0].lower() in ("spelling", "单词", "拼写") or cells[1].lower() in ("meaning", "释义")
+
+
+def _clean_cell(value) -> str:
+    return str(value).strip() if value is not None else ""
+
+
+def parse_word_file(file_obj, filename: str) -> list[dict]:
+    """解析并校验 .xlsx / .csv 词表（列顺序：拼写、释义、音标、例句；≤2000 行），返回标准单词 dict 列表。"""
+    ext = f".{filename.rsplit('.', 1)[-1].lower()}" if "." in (filename or "") else ""
+    if ext not in WORD_FILE_EXTS:
+        raise UnsupportedFileError("词表仅支持 .xlsx 或 .csv 文件")
+    size = getattr(file_obj, "size", None)
+    if size is not None and size > MAX_IMPORT_FILE_BYTES:
+        raise PayloadTooLargeError("词表文件大小不能超过 20MB")
+    raw = file_obj.read()
+    if len(raw) > MAX_IMPORT_FILE_BYTES:
+        raise PayloadTooLargeError("词表文件大小不能超过 20MB")
+    raw_rows = _rows_from_xlsx(raw) if ext == ".xlsx" else _rows_from_csv(raw)
+    rows: list[dict] = []
+    for raw_row in raw_rows:
+        cells = [_clean_cell(c) for c in list(raw_row or [])[:4]]
+        cells.extend([""] * (4 - len(cells)))
+        if not any(cells):
+            continue
+        if not rows and _is_header_row(cells):
+            continue
+        item_ser = WordItemSerializer(
+            data={"spelling": cells[0], "meaning": cells[1], "phonetic": cells[2], "example": cells[3]}
+        )
+        if not item_ser.is_valid():
+            raise ValidationError("词表中存在格式错误的行：拼写须 1~64 字、释义须 1~255 字、音标不超过 64 字")
+        rows.append(item_ser.validated_data)
+        if len(rows) > MAX_IMPORT_WORDS:
+            raise ValidationError(f"单次最多导入 {MAX_IMPORT_WORDS} 个单词")
+    if not rows:
+        raise ValidationError("词表中没有有效的单词数据行")
+    return rows
+
+
+def import_words_into_book(book_id: int, rows: list[dict]) -> tuple[int, int]:
+    """向指定词书批量插入单词（按 spelling 去重跳过已有项），返回 (created, skipped)。调用方负责事务。"""
+    existing = set(Word.objects.filter(book_id=book_id).values_list("spelling", flat=True))
+    seen = set(existing)
+    new_rows = []
+    skipped = 0
+    for row in rows:
+        if row["spelling"] in seen:
+            skipped += 1
+            continue
+        seen.add(row["spelling"])
+        new_rows.append(Word(
+            book_id=book_id,
+            spelling=row["spelling"],
+            phonetic=row.get("phonetic") or "",
+            meaning=row["meaning"],
+            example=row.get("example") or None,
+        ))
+    if new_rows:
+        Word.objects.bulk_create(new_rows, batch_size=500)
+    return len(new_rows), skipped
+
+
+def create_public_book_with_words(admin_id: int, title: str, description: str,
+                                  parsed_rows: list[dict]) -> tuple[WordBook, int, int]:
+    """创建已上架公共词书并写入已校验的单词行（原子落库）。"""
+    with transaction.atomic():
+        b = WordBook.objects.create(
+            owner_id=None, created_by=admin_id, title=title, description=description or "",
+            source="public", edu_level="college", status=STATUS_PUBLISHED,
+        )
+        created, skipped = import_words_into_book(b.id, parsed_rows)
+    return b, created, skipped
 
 
 def _get_owned_custom_book(user_id: int, book_id: int) -> WordBook:

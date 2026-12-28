@@ -54,3 +54,6 @@ pnpm-debug.log*
 *.zip
 *.tar.gz
 *.tmp
+
+# 本地个人课表样本（含学号等个人信息，勿提交）
+/*.xls

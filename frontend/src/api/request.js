@@ -44,7 +44,7 @@ async function renew(key) {
   }
 }
 
-async function request(method, url, data, params, blob = false, retry = true) {
+async function request(method, url, data, params, blob = false, retry = true, config = {}) {
   const secured = !url.startsWith('/auth/')
   const access = token()
   const key = refreshKey()
@@ -54,7 +54,8 @@ async function request(method, url, data, params, blob = false, retry = true) {
       url,
       data,
       params,
-      headers: secured ? { Authorization: 'Bearer ' + access } : {},
+      ...(config.timeout ? { timeout: config.timeout } : {}),
+      headers: secured ? { Authorization: 'Bearer ' + access, ...config.headers } : { ...config.headers },
       responseType: blob ? 'blob' : 'json',
     })
     if (blob) return response.data
@@ -67,23 +68,24 @@ async function request(method, url, data, params, blob = false, retry = true) {
     if (secured && key === refreshKey() && [40101, 40102, 40104].includes(code)) {
       if (code === 40102 && retry && key) {
         if (access === token()) await (renewing ??= renew(key))
-        if (key === refreshKey()) return request(method, url, data, params, blob, false)
+        if (key === refreshKey()) return request(method, url, data, params, blob, false, config)
       } else signOut(true)
     }
     if (url === '/auth/refresh' && code === 40102 && key === refreshKey()) signOut(true)
     const field = Object.values(body?.data?.field_errors || {}).flat()[0]
     const message = field || body?.message || '连接失败，请检查网络和后端服务'
     const suffix = body?.request_id && code >= 50000 ? ' · ' + body.request_id.slice(-6) : ''
-    if (!['/auth/login', '/auth/register'].includes(url) && code !== 40904) warn(message + suffix)
-    throw Object.assign(new Error(message + suffix), { code, reported: true })
+    const silent = Array.isArray(config.silentCodes) && config.silentCodes.includes(code)
+    if (!silent && !['/auth/login', '/auth/register'].includes(url) && code !== 40904) warn(message + suffix)
+    throw Object.assign(new Error(message + suffix), { code, data: body?.data, reported: !silent })
   }
 }
 export const api = {
-  get: (url, params) => request('get', url, undefined, params),
-  post: (url, data) => request('post', url, data),
-  put: (url, data) => request('put', url, data),
-  patch: (url, data) => request('patch', url, data),
-  delete: (url) => request('delete', url),
+  get: (url, params, config) => request('get', url, undefined, params, false, true, config),
+  post: (url, data, config) => request('post', url, data, undefined, false, true, config),
+  put: (url, data, config) => request('put', url, data, undefined, false, true, config),
+  patch: (url, data, config) => request('patch', url, data, undefined, false, true, config),
+  delete: (url, config) => request('delete', url, undefined, undefined, false, true, config),
   download: (url, params) => request('get', url, undefined, params, true),
 }
 

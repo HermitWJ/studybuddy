@@ -50,6 +50,7 @@ def question_to_dict(q: Question, user_id: int | None = None, with_answer: bool 
         "difficulty": q.difficulty,
         "edu_level": q.edu_level,
         "status": q.status,
+        "source": q.source,
         "public": q.owner_id is None,
         "can_edit": q.owner_id is not None and q.owner_id == user_id,
     }
@@ -75,10 +76,12 @@ def list_questions(user_id: int, edu_level: str, filters: dict) -> list[dict]:
         qs = qs.filter(qtype=filters["qtype"])
     if filters.get("keyword"):
         qs = qs.filter(stem__icontains=str(filters["keyword"])[:50])
+    if filters.get("source") in ("manual", "ai"):
+        qs = qs.filter(source=filters["source"])
     return [question_to_dict(q, user_id) for q in qs[:200]]
 
 
-def create_question(user_id: int, edu_level: str, data: dict) -> Question:
+def create_question(user_id: int, edu_level: str, data: dict, source: str = "manual") -> Question:
     if data.get("course_id"):
         from apps.courses.services import owner_course
 
@@ -96,7 +99,21 @@ def create_question(user_id: int, edu_level: str, data: dict) -> Question:
         difficulty=data.get("difficulty") or "medium",
         edu_level=data.get("edu_level") or edu_level,
         status=STATUS_PUBLISHED,
+        source=source if source in ("manual", "ai") else "manual",
     )
+
+
+@transaction.atomic
+def batch_create_questions(user_id: int, edu_level: str, items: list[dict], source: str = "ai") -> list[dict]:
+    """整批原子创建私有题库（任一题 course_id 非本人等异常则整批回滚）。"""
+    created = []
+    for item in items:
+        data = dict(item)
+        data.pop("owner_id", None)
+        data["edu_level"] = edu_level
+        q = create_question(user_id, edu_level, data, source=source)
+        created.append(question_to_dict(q, user_id))
+    return created
 
 
 def _owned_question(user_id: int, pk: int) -> Question:

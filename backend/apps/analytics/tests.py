@@ -82,8 +82,8 @@ class AnalyticsTests(APITestCase):
         self.assertEqual(r.json()["status"], "ok")
         self.assertTrue(r.json()["database"]["connected"])
 
-    def test_二期AI与搜索接口一期未开放返回40402(self):
-        for url in ("/api/v1/ai/explain", "/api/v1/search", "/api/v1/reports/print"):
+    def test_搜索与打印接口一期未开放返回40402(self):
+        for url in ("/api/v1/search", "/api/v1/reports/print"):
             r = self.client.get(url)
             self.assertEqual(r.status_code, 404)
             self.assertEqual(r.json()["code"], 40402)

@@ -3,12 +3,13 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.request import Request
 
-from apps.common.exceptions import ValidationError
+from apps.common.exceptions import ForbiddenError, ValidationError
+from apps.common.models import SysLog
 from apps.common.response import ok
 from apps.common.validators import parse_int_param
 
 from . import services
-from .serializers import ReviewSerializer, WordBookSerializer
+from .serializers import PublicWordBookImportSerializer, ReviewSerializer, WordBookCreateSerializer, WordBookSerializer
 
 
 @api_view(["GET", "POST"])
@@ -18,11 +19,41 @@ def books(request: Request):
         if scope not in ("all", "public", "mine"):
             raise ValidationError("scope 仅支持 all / public / mine")
         return ok(services.visible_books(request.user.id, request.user.edu_level, scope), request=request)
-    ser = WordBookSerializer(data=request.data)
+    ser = WordBookCreateSerializer(data=request.data)
     ser.is_valid(raise_exception=True)
-    payload = {**ser.validated_data, "edu_level": ser.validated_data.get("edu_level") or request.user.edu_level}
+    v = ser.validated_data
+    edu_level = v.get("edu_level") or request.user.edu_level
+    if v.get("from_wrong_book"):
+        b = services.create_book_from_wrong(
+            request.user.id, edu_level, v["title"], v.get("description") or "", v.get("source_book_id")
+        )
+        return ok(services.book_to_dict(b, None, request.user.id), http_status=status.HTTP_201_CREATED, request=request)
+    payload = {**v, "edu_level": edu_level}
     b = services.create_book(request.user.id, payload)
     return ok(services.book_to_dict(b, 0, request.user.id), http_status=status.HTTP_201_CREATED, request=request)
+
+
+@api_view(["POST"])
+def import_public_book(request: Request):
+    """管理员上传公共词书（.xlsx / .csv 批量词表），上传即上架、全学段可见。"""
+    if request.user.role != "admin":
+        raise ForbiddenError("仅管理员可上传公共词书")
+    ser = PublicWordBookImportSerializer(data=request.data)
+    ser.is_valid(raise_exception=True)
+    upload = request.FILES.get("file")
+    if upload is None:
+        raise ValidationError("请选择要上传的词表文件（.xlsx 或 .csv）")
+    rows = services.parse_word_file(upload, upload.name)
+    b, created, skipped = services.create_public_book_with_words(
+        request.user.id, ser.validated_data["title"], ser.validated_data.get("description") or "", rows
+    )
+    data = services.book_to_dict(b, created, request.user.id)
+    data.update({"created": created, "skipped": skipped})
+    SysLog.record(
+        request, "word_book_import_public", target_type="word_book", target_id=b.id,
+        title=b.title, created=created, skipped=skipped,
+    )
+    return ok(data, http_status=status.HTTP_201_CREATED, request=request)
 
 
 @api_view(["PATCH", "PUT", "DELETE"])

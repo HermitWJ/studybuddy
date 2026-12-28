@@ -178,3 +178,152 @@ class ReviewWordConcurrencyTests(TransactionTestCase):
         self.assertEqual(uw.review_count, n_threads)
         self.assertEqual(uw.correct_count, n_threads)
         self.assertEqual(ReviewLog.objects.filter(user_id=u.id).count(), n_threads)
+
+
+class VocabPhase2Tests(APITestCase):
+    """二期词书升级：生词生成词书、公共词书全学段可见、管理员批量上传词书。"""
+
+    def setUp(self):
+        self.user = make_user("v2_student", edu_level="high")
+        self.admin = make_user("v2_admin", role="admin")
+        self.client = auth_client(self.user)
+        self.admin_client = auth_client(self.admin)
+
+    def _csv_file(self, text: str, name: str = "words.csv"):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        return SimpleUploadedFile(name, text.encode("utf-8-sig"), content_type="text/csv")
+
+    def test_公共词书跨学段可见可学但不可改删(self):
+        book = WordBook.objects.create(
+            owner_id=None, created_by=self.admin.id, title="大学公共词书", source="public",
+            edu_level="college", status=1,
+        )
+        w = Word.objects.create(book_id=book.id, spelling="abandon", meaning="放弃")
+        for scope in ("all", "public"):
+            ids = [b["id"] for b in self.client.get("/api/v1/word-books", {"scope": scope}).json()["data"]]
+            self.assertIn(book.id, ids)
+        words = self.client.get(f"/api/v1/word-books/{book.id}/words").json()["data"]
+        self.assertEqual(len(words), 1)
+        queue = self.client.get("/api/v1/words", {"book_id": book.id}).json()["data"]
+        self.assertEqual(len(queue), 1)
+        r = self.client.post(f"/api/v1/words/{w.id}/review", {"mastery": "fuzzy"}, format="json")
+        self.assertEqual(r.status_code, 200)
+        patch_r = self.client.patch(f"/api/v1/word-books/{book.id}", {"title": "改名"}, format="json")
+        self.assertEqual(patch_r.json()["code"], 40302)
+
+    def test_下架公共词书全学段不可见(self):
+        book = WordBook.objects.create(
+            owner_id=None, created_by=self.admin.id, title="草稿词书", source="public",
+            edu_level="college", status=0,
+        )
+        r = self.client.get(f"/api/v1/word-books/{book.id}/words")
+        self.assertEqual(r.json()["code"], 40401)
+        ids = [b["id"] for b in self.client.get("/api/v1/word-books", {"scope": "public"}).json()["data"]]
+        self.assertNotIn(book.id, ids)
+
+    def test_从生词本生成我的词书复制快照不动原学习记录(self):
+        b1 = WordBook.objects.create(owner_id=self.user.id, title="原书", source="custom", status=1)
+        for i in range(3):
+            w = Word.objects.create(book_id=b1.id, spelling=f"w{i}", meaning=f"义{i}", example=f"ex{i}")
+            UserWord.objects.create(user_id=self.user.id, word_id=w.id, mastery="unknown" if i % 2 == 0 else "fuzzy")
+        w_clear = Word.objects.create(book_id=b1.id, spelling="clearw", meaning="已掌握")
+        UserWord.objects.create(user_id=self.user.id, word_id=w_clear.id, mastery="clear")
+        w_other = Word.objects.create(book_id=b1.id, spelling="other", meaning="他人未学")
+
+        r = self.client.post(
+            "/api/v1/word-books",
+            {"title": "我的生词精选", "from_wrong_book": True},
+            format="json",
+        )
+        self.assertEqual(r.status_code, 201)
+        data = r.json()["data"]
+        self.assertEqual(data["word_count"], 3)
+        self.assertTrue(data["can_edit"])
+        new_words = list(Word.objects.filter(book_id=data["id"]).values_list("spelling", flat=True))
+        self.assertEqual(set(new_words), {"w0", "w1", "w2"})
+        # 原词书与 UserWord 不变
+        self.assertEqual(Word.objects.filter(book_id=b1.id).count(), 5)
+        self.assertEqual(UserWord.objects.filter(user_id=self.user.id).count(), 4)
+        self.assertIsNotNone(w_other)
+
+    def test_按来源词书筛选生词生成及空生词40001(self):
+        empty_book = WordBook.objects.create(owner_id=self.user.id, title="无词书", source="custom", status=1)
+        r = self.client.post(
+            "/api/v1/word-books",
+            {"title": "空词书", "from_wrong_book": True, "source_book_id": empty_book.id},
+            format="json",
+        )
+        self.assertEqual((r.status_code, r.json()["code"]), (400, 40001))
+        self.assertFalse(WordBook.objects.filter(title="空词书").exists())
+
+    def test_旧创建参数不带from_wrong_book时行为不变(self):
+        r = self.client.post("/api/v1/word-books", {"title": "普通词书"}, format="json")
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(r.json()["data"]["word_count"], 0)
+        # PATCH 不接受 from_wrong_book 触发副作用
+        bid = r.json()["data"]["id"]
+        r2 = self.client.patch(f"/api/v1/word-books/{bid}", {"title": "改名"}, format="json")
+        self.assertEqual(r2.status_code, 200)
+        self.assertEqual(WordBook.objects.get(id=bid).title, "改名")
+
+    def test_普通用户上传公共词书返回40301且不建数据(self):
+        r = self.client.post(
+            "/api/v1/word-books/import-public",
+            {"title": "越权词书", "file": self._csv_file("apple,苹果\n")},
+            format="multipart",
+        )
+        self.assertEqual((r.status_code, r.json()["code"]), (403, 40301))
+        self.assertFalse(WordBook.objects.filter(title="越权词书").exists())
+
+    def test_管理员上传CSV公共词书默认上架且全学段学生可用(self):
+        csv_text = "拼写,释义,音标,例句\napple,苹果,/ˈæpəl/,I eat an apple.\napple,苹果,重复行应跳过,\norange,橙子,,"
+        r = self.admin_client.post(
+            "/api/v1/word-books/import-public",
+            {"title": "管理员CSV词书", "file": self._csv_file(csv_text)},
+            format="multipart",
+        )
+        self.assertEqual(r.status_code, 201, r.content)
+        data = r.json()["data"]
+        self.assertTrue(data["public"])
+        self.assertEqual((data["word_count"], data["created"], data["skipped"]), (2, 2, 1))
+        high_ids = [b["id"] for b in self.client.get("/api/v1/word-books", {"scope": "public"}).json()["data"]]
+        self.assertIn(data["id"], high_ids)
+
+    def test_管理员上传XLSX词表及非支持格式与坏行回滚(self):
+        import io
+        from openpyxl import Workbook
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        wb = Workbook()
+        ws = wb.active
+        ws.append(["spelling", "meaning", "phonetic", "example"])
+        ws.append(["level", "水平", "/ˈlevl/", ""])
+        ws.append(["serene", "宁静的", "", ""])
+        buf = io.BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+        f = SimpleUploadedFile(
+            "w.xlsx", buf.read(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        r = self.admin_client.post(
+            "/api/v1/word-books/import-public", {"title": "XLSX词书", "file": f}, format="multipart"
+        )
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertEqual(r.json()["data"]["word_count"], 2)
+
+        bad_ext = self.admin_client.post(
+            "/api/v1/word-books/import-public",
+            {"title": "坏扩展", "file": SimpleUploadedFile("evil.exe", b"MZ")},
+            format="multipart",
+        )
+        self.assertEqual(bad_ext.json()["code"], 41501)
+
+        bad_row = self.admin_client.post(
+            "/api/v1/word-books/import-public",
+            {"title": "坏行词书", "file": self._csv_file("good,好\nonly_spelling_no_meaning,\n")},
+            format="multipart",
+        )
+        self.assertEqual((bad_row.status_code, bad_row.json()["code"]), (400, 40001))
+        self.assertFalse(WordBook.objects.filter(title="坏行词书").exists())

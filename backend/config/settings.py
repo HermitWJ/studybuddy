@@ -167,13 +167,83 @@ SIMPLE_JWT = {
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
 
-# 二期 AI 配置预留（一期默认关闭且不暴露 AI 接口）
-AI_ENABLED = env_bool("AI_ENABLED", False)
-AI_BASE_URL = os.getenv("AI_BASE_URL", "")
-AI_API_KEY = os.getenv("AI_API_KEY", "")
-AI_MODEL = os.getenv("AI_MODEL", "")
-AI_TIMEOUT = int(os.getenv("AI_TIMEOUT", "30"))
+# ---------------------------------------------------------------- AI 助学（二期 · BYOK · 多供应商白名单）
+# 平台不存公共 Key；用户 Key 加密存于 user_ai_config，地址与模型只来自本白名单
+AI_ENABLED = env_bool("AI_ENABLED", True)
+
+AI_PROVIDERS = {
+    "deepseek": {
+        "label": "DeepSeek",
+        "base_url": "https://api.deepseek.com",
+        "models": ["deepseek-chat"],
+        "default_model": "deepseek-chat",
+        "key_regex": r"^sk-[A-Za-z0-9_-]{16,128}$",
+        "key_hint": "sk-...",
+        "console_url": "https://platform.deepseek.com/api_keys",
+        "extra_body": {},
+        "free_tier_note": "官方新注册账号自动赠送体验额度（以控制台「额度中心」实际发放为准）",
+    },
+    "qwen": {
+        "label": "通义千问（阿里云百炼）",
+        "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        "models": ["qwen-plus", "qwen-flash"],
+        "default_model": "qwen-plus",
+        "key_regex": r"^sk-[A-Za-z0-9_-]{16,128}$",
+        "key_hint": "sk-...",
+        "console_url": "https://bailian.console.aliyun.com/",
+        "extra_body": {"enable_thinking": False},
+        "free_tier_note": "百炼新用户可按模型领取限时免费额度（注意地域以控制台为准）",
+    },
+    "doubao": {
+        "label": "豆包（火山方舟）",
+        "base_url": "https://ark.cn-beijing.volces.com/api/v3",
+        "models": ["doubao-seed-2-2-turbo-261215"],
+        "default_model": "doubao-seed-2-2-turbo-261215",
+        "key_regex": r"^[A-Za-z0-9._-]{16,128}$",
+        "key_hint": "方舟 API Key（UUID 形态）",
+        "console_url": "https://console.volcengine.com/ark",
+        "extra_body": {"thinking": {"type": "disabled"}},
+        "free_tier_note": "方舟每日协作奖励/新客资源包活动以火山引擎控制台为准，需先在控制台开通模型",
+    },
+    "zhipu": {
+        "label": "智谱（免费模型）",
+        "base_url": "https://open.bigmodel.cn/api/paas/v4",
+        "models": ["glm-4-flash", "glm-4.7-flash"],
+        "default_model": "glm-4-flash",
+        "key_regex": r"^[A-Za-z0-9._-]{16,128}$",
+        "key_hint": "智谱 API Key（含英文句点）",
+        "console_url": "https://open.bigmodel.cn/",
+        "extra_body": {},
+        "free_tier_note": "GLM Flash 为官方长期免费模型，自行注册并创建 API Key 即可免费使用",
+    },
+}
+
+AI_FREE_GUIDE = [
+    {
+        "title": "智谱 GLM 免费模型（长期 0 元）",
+        "description": "国内直连、官方长期免费的 GLM Flash 模型。注册并登录后在控制台创建 API Key，回到本向导选择「智谱（免费模型）」粘贴即可。",
+        "url": "https://open.bigmodel.cn/",
+        "provider": "zhipu",
+    },
+    {
+        "title": "DeepSeek 官方新户体验赠额",
+        "description": "默认推荐供应商。在 DeepSeek 开放平台注册账号（新户体验赠额以官方当前活动为准）后创建 API Key，选择「DeepSeek」粘贴使用。",
+        "url": "https://platform.deepseek.com/api_keys",
+        "provider": "deepseek",
+    },
+]
+
 AI_DAILY_QUOTA = int(os.getenv("AI_DAILY_QUOTA", "30"))
+AI_MAX_INPUT_CHARS = 4000
+AI_MAX_OUTPUT_TOKENS = int(os.getenv("AI_MAX_OUTPUT_TOKENS", "1024"))
+AI_ESSAY_MAX_TOKENS = 512
+AI_CONNECT_TIMEOUT = 5.0
+AI_READ_TIMEOUT = float(os.getenv("AI_READ_TIMEOUT", "30"))
+AI_STREAM_TOTAL_TIMEOUT = 120.0
+AI_KEY_ENCRYPTION_SECRET = os.getenv("AI_KEY_ENCRYPTION_SECRET", "")
+AI_GEN_MAX_INPUT_CHARS = 12000
+AI_GEN_MAX_OUTPUT_TOKENS = 3072
+LIBREOFFICE_PATH = os.getenv("LIBREOFFICE_PATH", "")
 
 # ---------------------------------------------------------------- 日志
 LOGGING = {
@@ -186,7 +256,7 @@ LOGGING = {
     "handlers": {
         "console": {"class": "logging.StreamHandler", "formatter": "simple"},
         "app_file": {
-            "class": "logging.handlers.TimedRotatingFileHandler",
+            "class": "apps.common.middleware.SafeTimedRotatingFileHandler",
             "filename": str(LOG_DIR / "app.log"),
             "when": "midnight",
             "backupCount": 14,
@@ -194,7 +264,7 @@ LOGGING = {
             "formatter": "json",
         },
         "error_file": {
-            "class": "logging.handlers.TimedRotatingFileHandler",
+            "class": "apps.common.middleware.SafeTimedRotatingFileHandler",
             "filename": str(LOG_DIR / "error.log"),
             "when": "midnight",
             "backupCount": 14,

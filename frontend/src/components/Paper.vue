@@ -3,7 +3,11 @@ import { computed, ref, watch, onUnmounted } from 'vue'
 import { useAppStore } from '@/stores/app'
 import { onBeforeRouteLeave } from 'vue-router'
 import { api, confirmAction, notify } from '@/api/request'
+import { gradeEssay } from '@/api/ai'
+import { useAiStore } from '@/stores/ai'
 import { types, choices } from '@/api/questions'
+import Modal from './Modal.vue'
+import AiQaPanel from '@/components/ai/AiQaPanel.vue'
 const props = defineProps({ paper: Object })
 const emit = defineEmits(['close'])
 const details = ref(props.paper)
@@ -17,6 +21,78 @@ const submitted = computed(() => !!summary.value || details.value.status === 'su
 const busy = ref(false)
 const dirty = ref(false)
 const app = useAppStore()
+const ai = useAiStore()
+const qa = ref()
+const gradeBusy = ref(false)
+const gradeError = ref(null)
+watch(index, () => {
+  gradeError.value = null
+})
+async function gradeOne(q) {
+  try {
+    const res = await gradeEssay(props.paper.id, q.question_id || q.id)
+    const target = details.value.questions.find((item) => item.id === q.id)
+    if (target) Object.assign(target, { ai_score: res.ai_score, ai_feedback: res.ai_feedback })
+    return { ok: true }
+  } catch (e) {
+    return { ok: false, message: e.message || '评阅失败', code: e.code }
+  }
+}
+async function runGrade() {
+  const q = question.value
+  if (gradeBusy.value || q.qtype !== 'essay') return
+  gradeBusy.value = true
+  gradeError.value = null
+  try {
+    const r = await gradeOne(q)
+    if (r.ok) ai.fetchConfig().catch(() => {})
+    else gradeError.value = { message: r.message, code: r.code }
+  } finally {
+    gradeBusy.value = false
+  }
+}
+
+const batchTip = ref('')
+async function gradeAllEssays() {
+  if (gradeBusy.value) return
+  const essays = details.value.questions.filter((q) => q.qtype === 'essay')
+  if (!essays.length) return
+  gradeBusy.value = true
+  batchTip.value = ''
+  gradeError.value = null
+  let okCount = 0
+  const failures = []
+  try {
+    for (let i = 0; i < essays.length; i++) {
+      batchTip.value = `AI 评阅进度 ${i + 1} / ${essays.length}…`
+      const r = await gradeOne(essays[i])
+      if (r.ok) okCount++
+      else failures.push(`第 ${essays.indexOf(essays[i]) + 1} 题：${r.message}`)
+    }
+    ai.fetchConfig().catch(() => {})
+    batchTip.value = `简答题 AI 评阅完成：成功 ${okCount} 题${failures.length ? '，失败 ' + failures.length + ' 题（可单题重试）' : ''}。`
+  } finally {
+    gradeBusy.value = false
+  }
+}
+
+const assignModal = ref()
+async function openAssign(q) {
+  const list = await api.get('/wrong-collections').catch(() => [])
+  if (!list.length) {
+    assignModal.value = { qids: [q.question_id || q.id], options: [], selected: [], empty: true }
+  } else {
+    assignModal.value = { qids: [q.question_id || q.id], options: list, selected: [], empty: false }
+  }
+}
+async function saveAssign() {
+  const m = assignModal.value
+  if (!m.selected.length) throw new Error('请至少选择一本错题本')
+  for (const cid of m.selected) {
+    await api.post('/wrong-collections/' + cid + '/items', { question_ids: m.qids })
+  }
+  notify('已加入所选错题本')
+}
 watch(
   submitted,
   (value) => {
@@ -103,9 +179,15 @@ async function submit() {
       <span v-if="summary?.objective_total"
         >　客观题正确率 {{ Math.round(summary.correct_rate * 100) }}%</span
       >
-      <p v-if="details.questions.some((q) => q.qtype === 'essay')">
-        简答题请对照参考答案自评，系统仅统计客观题分数。
-      </p>
+      <div v-if="details.questions.some((q) => q.qtype === 'essay')" class="stack essay-tip-row">
+        <p>简答题不计入上方系统客观题分数，可点「AI 评阅」获取建议分，或对照参考答案自评。</p>
+        <div class="filters">
+          <button type="button" class="soft" :disabled="gradeBusy" @click="gradeAllEssays">
+            {{ gradeBusy ? 'AI 评阅进行中…' : '一键 AI 评阅全部简答题' }}
+          </button>
+          <small v-if="batchTip">{{ batchTip }}</small>
+        </div>
+      </div>
     </div>
     <div class="filters">
       <button
@@ -146,6 +228,49 @@ async function submit() {
       <p>参考答案　{{ question.answer }}</p>
       <p>{{ question.analysis }}</p>
     </div>
+    <div v-if="submitted" class="filters">
+      <button type="button" class="soft" @click="qa = { id: question.question_id || question.id, stem: question.stem }">
+        问 AI 这道题
+      </button>
+      <template v-if="question.qtype === 'essay'">
+        <button type="button" class="soft" :disabled="gradeBusy" @click="runGrade">
+          {{ gradeBusy ? 'AI 评阅中…' : question.ai_score != null ? '重新 AI 评阅' : 'AI 评阅' }}
+        </button>
+        <button type="button" class="link" :disabled="gradeBusy" @click="openAssign(question)">加入错题本</button>
+      </template>
+    </div>
+    <div v-if="question.qtype === 'essay' && question.ai_score != null" class="banner stack ai-grade-card">
+      <b>AI 建议分：{{ question.ai_score }} / {{ question.score }} 分</b>
+      <p>{{ question.ai_feedback }}</p>
+      <small>建议分仅供参考，不自动修改试卷得分；请结合上方参考答案自行核对确认。</small>
+    </div>
+    <div v-if="gradeError" class="banner err-inline">
+      <b class="danger">{{ gradeError.message }}</b>
+      <button
+        v-if="gradeError.code === 50302"
+        type="button"
+        class="soft"
+        @click="ai.openWizard(() => runGrade())"
+      >
+        去接入 AI 密钥
+      </button>
+      <button v-else type="button" class="link" :disabled="gradeBusy" @click="runGrade">重试</button>
+    </div>
+    <AiQaPanel v-if="qa" :question-id="qa.id" :stem="qa.stem" @close="qa = null" />
+    <Modal
+      v-if="assignModal"
+      title="加入我的错题本"
+      submit="加入所选错题本"
+      :save="assignModal.empty ? undefined : saveAssign"
+      @close="assignModal = null"
+    >
+      <p v-if="assignModal.empty">还没有自建错题本，请先到「错题本」页新建一本再回来归档。</p>
+      <template v-else>
+        <label v-for="c in assignModal.options" :key="c.id" class="inline">
+          <input v-model="assignModal.selected" type="checkbox" :value="c.id" />{{ c.title }}（{{ c.question_count }} 题）
+        </label>
+      </template>
+    </Modal>
     <div class="spread">
       <div class="inline">
         <button class="soft" :disabled="!index" @click="index--">上一题</button
@@ -167,3 +292,23 @@ async function submit() {
     </div>
   </section>
 </template>
+
+<style scoped>
+.essay-tip-row {
+  align-items: flex-start;
+  gap: 6px;
+}
+.essay-tip-row p {
+  margin: 0;
+}
+.ai-grade-card {
+  border-color: var(--slate);
+}
+.ai-grade-card p {
+  white-space: pre-wrap;
+}
+.err-inline {
+  flex-direction: column;
+  align-items: flex-start;
+}
+</style>
