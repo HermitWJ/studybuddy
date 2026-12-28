@@ -1,17 +1,17 @@
-import ElementPlus from 'element-plus'
-import 'element-plus/dist/index.css'
-import zhCn from 'element-plus/es/locale/lang/zh-cn'
-import { createPinia } from 'pinia'
 import { createApp } from 'vue'
-
+import { createPinia } from 'pinia'
+import 'element-plus/theme-chalk/base.css'
+import 'element-plus/theme-chalk/el-message.css'
+import 'element-plus/theme-chalk/el-message-box.css'
+import 'element-plus/theme-chalk/el-overlay.css'
+import 'element-plus/theme-chalk/el-button.css'
+import 'element-plus/theme-chalk/el-icon.css'
 import App from './App.vue'
 import router from './router'
 import './assets/main.css'
 
 const app = createApp(App)
-
-app.use(createPinia())
-app.use(router)
-app.use(ElementPlus, { locale: zhCn })
-
-app.mount('#app')
+app.config.errorHandler = (error) => {
+  if (!error?.reported) console.error(error)
+}
+app.use(createPinia()).use(router).mount('#app')

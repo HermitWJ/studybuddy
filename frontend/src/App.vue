@@ -1,97 +1,167 @@
 <script setup>
-import { computed } from 'vue'
+import { onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import {
+  LayoutDashboard,
+  BookOpen,
+  ListChecks,
+  Layers3,
+  ChartNoAxesCombined,
+  ChevronDown,
+  GraduationCap,
+  Plus,
+  UserRound,
+} from 'lucide-vue-next'
+import { useAppStore } from '@/stores/app'
+import { api, mediaUrl, notify } from '@/api/request'
+import Modal from '@/components/Modal.vue'
+import Brand from '@/components/Brand.vue'
 
+const app = useAppStore()
 const route = useRoute()
-const activeIndex = computed(() => route.path)
+const nav = [
+  ['/', '学习概览', LayoutDashboard],
+  ['/classroom', '随堂教室', BookOpen],
+  ['/plan', '今日计划', ListChecks],
+  ['/practice', '学测评估', Layers3],
+  ['/growth', '成长足迹', ChartNoAxesCombined],
+]
+const grade = ref('大一')
+const semester = ref('上学期')
+const dates = ref({})
+const name = ref('')
+watch(
+  () => route.meta.public,
+  (isPublic) => {
+    if (isPublic === false && !app.ready) app.load()
+  },
+  { immediate: true },
+)
+watch(
+  () => app.stageForm,
+  () => {
+    dates.value = {}
+    name.value = ''
+  },
+)
+const interval = setInterval(app.tick, 1000)
+onUnmounted(() => clearInterval(interval))
+watch(
+  () => app.left,
+  (value) => {
+    if (value === 0 && app.session && !app.paused) notify('专注时间到，请结束并保存记录')
+  },
+)
+async function createStage() {
+  const stage = await api.post('/stages', {
+    grade: grade.value,
+    semester: semester.value,
+    name: name.value || grade.value + semester.value,
+    start_date: dates.value.start || null,
+    end_date: dates.value.end || null,
+    edu_level: app.user.edu_level,
+  })
+  app.stageForm = false
+  await app.load()
+  if (app.current?.id !== stage.id) await app.switchStage(stage.id)
+}
+function changeStage(event) {
+  const id = event.target.value
+  event.target.value = app.current.id
+  if (id === 'new') app.stageForm = true
+  else app.switchStage(id)
+}
 </script>
-
 <template>
-  <div class="layout">
-    <header class="header">
-      <div class="header-inner">
-        <RouterLink to="/" class="brand">
-          <span class="logo">SB</span>
-          <span>StudyBuddy</span>
-        </RouterLink>
-        <el-menu :default-active="activeIndex" mode="horizontal" :ellipsis="false" router class="nav">
-          <el-menu-item index="/">首页</el-menu-item>
-          <el-menu-item index="/about">关于</el-menu-item>
-        </el-menu>
+  <RouterView v-if="route.meta.public" :key="route.path" />
+  <template v-else-if="route.name">
+    <header class="top">
+      <div class="wrap bar">
+        <RouterLink to="/"><Brand /></RouterLink>
+        <nav>
+          <RouterLink v-for="[path, label, icon] in nav" :key="path" :to="path"
+            ><component :is="icon" />{{ label }}</RouterLink
+          >
+        </nav>
+        <div class="inline actions" v-if="app.ready">
+          <RouterLink
+            to="/plan"
+            v-if="app.session"
+            class="timer-link"
+            :class="{ urgent: app.left <= 60 }"
+            >{{ app.clock }}</RouterLink
+          >
+          <label v-if="app.current" class="stage-switch">
+            <GraduationCap /><span>{{ app.current.name }}</span
+            ><ChevronDown />
+            <select
+              aria-label="切换阶段"
+              :disabled="app.answering"
+              :value="app.current.id"
+              @change="changeStage"
+            >
+              <option
+                v-for="s in app.stages.filter((s) => s.status === 'active')"
+                :key="s.id"
+                :value="s.id"
+              >
+                {{ s.name }}
+              </option>
+              <option value="new">新建阶段</option>
+            </select>
+          </label>
+          <button v-else class="link" @click="app.stageForm = true"><Plus />创建阶段</button>
+          <RouterLink to="/profile" class="avatar" aria-label="我的档案" title="我的档案">
+            <img v-if="app.user.avatar" :src="mediaUrl(app.user.avatar)" alt="" />
+            <template v-else-if="app.displayName">{{
+              app.displayName[0].toUpperCase()
+            }}</template><UserRound v-else />
+          </RouterLink>
+        </div>
       </div>
     </header>
-
-    <main class="main">
+    <main v-if="app.ready" :key="app.current?.id">
+      <div v-if="!app.current && route.path !== '/'" class="wrap banner spread">
+        先创建学习阶段，开始安排本学期的学习。<button class="primary" @click="app.stageForm = true">
+          创建阶段
+        </button>
+      </div>
       <RouterView />
     </main>
-
-    <footer class="footer">
-      Vue 3 + Vite · Django REST Framework · MySQL
-    </footer>
-  </div>
+    <div v-else class="empty" role="status">
+      <button v-if="app.failed" class="primary" @click="app.load">加载失败，重新连接</button>
+      <span v-else>正在加载学程…</span>
+    </div>
+    <Modal
+      v-if="app.stageForm"
+      title="新建学习阶段"
+      submit="创建并切换"
+      :save="createStage"
+      @close="app.stageForm = false"
+    >
+      <div class="pair">
+        <label
+          >年级<select v-model="grade">
+            <option
+              v-for="g in ['大一', '大二', '大三', '大四', '大五', '研一', '研二', '研三']"
+              :key="g"
+            >
+              {{ g }}
+            </option>
+          </select></label
+        >
+        <label
+          >学期<select v-model="semester">
+            <option>上学期</option>
+            <option>下学期</option>
+          </select></label
+        >
+      </div>
+      <label>阶段名称<input v-model.trim="name" :placeholder="grade + semester" maxlength="64" /></label>
+      <div class="pair">
+        <label>开始日期<input type="date" v-model="dates.start" /></label
+        ><label>结束日期<input type="date" :min="dates.start" v-model="dates.end" /></label>
+      </div>
+    </Modal>
+  </template>
 </template>
-
-<style scoped>
-.layout {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-}
-
-.header {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--border);
-}
-
-.header-inner {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: 0 20px;
-  height: 60px;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 700;
-  font-size: 17px;
-  letter-spacing: 0.2px;
-}
-
-.logo {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  color: #fff;
-  font-size: 13px;
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
-}
-
-.nav {
-  border-bottom: none !important;
-  flex: 1;
-}
-
-.main {
-  flex: 1;
-}
-
-.footer {
-  padding: 20px;
-  text-align: center;
-  font-size: 12px;
-  color: var(--text-muted);
-  border-top: 1px solid var(--border);
-  background: #fff;
-}
-</style>
