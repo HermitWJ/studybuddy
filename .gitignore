@@ -29,6 +29,7 @@ htmlcov/
 backend/logs/
 backend/media/
 backend/staticfiles/
+backend/.preview/
 db.sqlite3
 *.log
 
