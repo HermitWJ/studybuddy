@@ -6,6 +6,7 @@ from rest_framework.request import Request
 from apps.common.response import ok
 
 from . import services
+from .models import Stage
 from .serializers import GoalSerializer, StageSerializer
 
 
