@@ -88,7 +88,7 @@ function changeStage(event) {
     <header class="top">
       <div class="wrap bar">
         <RouterLink to="/"><Brand /></RouterLink>
-        <nav>
+        <nav aria-label="主导航">
           <RouterLink v-for="[path, label, icon] in nav" :key="path" :to="path"
             ><component :is="icon" />{{ label }}</RouterLink
           >
@@ -99,7 +99,8 @@ function changeStage(event) {
             type="button"
             class="soft ai-chip"
             :data-state="ai.state"
-            title="AI 学习助手设置"
+            :aria-label="ai.chipText + '，设置 AI 学习助手'"
+            :title="ai.chipText + '，设置 AI 学习助手'"
             @click="ai.openWizard()"
           >
             <Sparkles /><span>{{ ai.chipText }}</span>
@@ -193,21 +194,18 @@ function changeStage(event) {
   font-size: 13px;
   padding: 6px 12px;
   min-height: 36px;
+  position: relative;
 }
-.ai-chip::before {
+.ai-chip[data-state='invalid']::after {
   content: '';
   width: 8px;
   height: 8px;
+  background: var(--error);
   border-radius: 50%;
-  background: #94a3b8;
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  box-shadow: 0 0 0 2px white;
 }
-.ai-chip[data-state='active']::before {
-  background: #16a34a;
-}
-.ai-chip[data-state='untested']::before {
-  background: #eab308;
-}
-.ai-chip[data-state='invalid']::before {
-  background: #dc2626;
-}
+.ai-chip[data-state='active'] { color: var(--success); }
 </style>

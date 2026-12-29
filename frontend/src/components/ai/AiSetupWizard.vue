@@ -317,7 +317,7 @@ async function removeKey() {
 
 <style scoped>
 dialog.ai-wizard {
-  background: var(--canvas);
+  background: linear-gradient(150deg, #fffffffa, #eff7fff2);
   width: min(680px, 94vw);
   max-height: 92dvh;
 }
