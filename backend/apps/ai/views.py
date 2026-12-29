@@ -1,6 +1,9 @@
 """AI 接口视图：薄层，只做鉴权、入参校验、调用服务与设置 SSE 响应头。"""
+import json
+
 from django.http import StreamingHttpResponse
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, renderer_classes
+from rest_framework.renderers import BaseRenderer, BrowsableAPIRenderer, JSONRenderer
 from rest_framework.request import Request
 
 from apps.common.models import SysLog
@@ -15,6 +18,23 @@ from .serializers import (
     GenerateQuestionsSerializer,
     QaSerializer,
 )
+
+
+class EventStreamRenderer(BaseRenderer):
+    """声明支持 text/event-stream，避免 DRF 内容协商在返回 SSE 流前抛出 406 NotAcceptable。
+
+    正常流程直接返回 StreamingHttpResponse 不经过 render；render 仅兜底输出 JSON 错误信封。
+    """
+
+    media_type = "text/event-stream"
+    format = "sse"
+    charset = "utf-8"
+
+    def render(self, data, accepted_media_type=None, renderer_context=None):
+        return json.dumps(data, ensure_ascii=False).encode("utf-8")
+
+
+SSE_RENDERERS = [JSONRenderer, BrowsableAPIRenderer, EventStreamRenderer]
 
 
 def _sse_response(gen) -> StreamingHttpResponse:
@@ -58,6 +78,7 @@ def ai_config_test(request: Request):
 
 
 @api_view(["POST"])
+@renderer_classes(SSE_RENDERERS)
 def ai_explain(request: Request):
     ser = ExplainSerializer(data=request.data)
     ser.is_valid(raise_exception=True)
@@ -65,6 +86,7 @@ def ai_explain(request: Request):
 
 
 @api_view(["POST"])
+@renderer_classes(SSE_RENDERERS)
 def ai_qa(request: Request):
     ser = QaSerializer(data=request.data)
     ser.is_valid(raise_exception=True)
