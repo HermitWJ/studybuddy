@@ -1,13 +1,15 @@
 """阶段与目标视图。"""
+from django.db import transaction
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.request import Request
 
+from apps.common.permissions import check_stage_writable, get_owned_object
 from apps.common.response import ok
 
 from . import services
 from .models import Stage
-from .serializers import GoalSerializer, StageSerializer
+from .serializers import CalendarSerializer, GoalSerializer, StageSerializer
 
 
 @api_view(["GET", "POST"])
@@ -33,6 +35,19 @@ def activate(request: Request, pk: int):
 @api_view(["POST"])
 def archive(request: Request, pk: int):
     return ok(StageSerializer(services.archive_stage(request.user.id, pk)).data, request=request)
+
+
+@api_view(["PUT"])
+@transaction.atomic
+def calendar(request: Request, pk: int):
+    stage = get_owned_object(Stage, pk, request.user.id)
+    stage.refresh_from_db(from_queryset=Stage.objects.select_for_update())
+    check_stage_writable(stage)
+    ser = CalendarSerializer(data=request.data)
+    ser.is_valid(raise_exception=True)
+    stage.first_monday = ser.validated_data["first_monday"]
+    stage.save(update_fields=["first_monday", "updated_at"])
+    return ok(StageSerializer(stage).data, request=request)
 
 
 @api_view(["GET", "PUT"])

@@ -150,7 +150,10 @@ async function review(s) {
       <div v-for="s in app.stages" :key="s.id" class="row">
         <div class="item-text">
           <strong>{{ s.name }}</strong
-          ><small>{{ s.grade }} · {{ s.semester }} {{ s.start_date }} {{ s.end_date }}</small>
+          ><small>
+            {{ s.grade }} · {{ s.semester }}
+            {{ s.first_monday ? '· 第一周周一 ' + s.first_monday : '· 未设置教学周' }}
+          </small>
         </div>
         <template v-if="s.status === 'active'">
           <span v-if="s.id === app.current?.id" class="tag">当前阶段</span>

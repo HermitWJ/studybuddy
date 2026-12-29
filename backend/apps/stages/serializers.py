@@ -4,7 +4,18 @@ from rest_framework import serializers
 from .models import Goal, Stage
 
 
-class StageSerializer(serializers.ModelSerializer):
+class CalendarSerializer(serializers.Serializer):
+    """旧记录可读出 null，创建和补录均须明确指定教学周起点。"""
+
+    first_monday = serializers.DateField(required=True)
+
+    def validate_first_monday(self, value):
+        if value.weekday() != 0:
+            raise serializers.ValidationError("请选择第一教学周的周一")
+        return value
+
+
+class StageSerializer(CalendarSerializer, serializers.ModelSerializer):
     """阶段读写序列化。"""
 
     edu_level = serializers.ChoiceField(
@@ -20,6 +31,7 @@ class StageSerializer(serializers.ModelSerializer):
             "semester",
             "edu_level",
             "name",
+            "first_monday",
             "start_date",
             "end_date",
             "status",
