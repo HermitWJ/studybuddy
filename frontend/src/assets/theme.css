@@ -9,7 +9,12 @@
   --navy: #06243e;
   --slate: #6998c3;
   --red: #dd1f13;
-  --canvas: #f0f5f9;
+  --canvas: #edf4fa;
+  --frost: linear-gradient(125deg, #ffffffeb, #ffffffa8 65%, #f9fcffbf);
+  --rim: 1px solid #ffffffde;
+  --lift: inset 0 1px 1px #fff, inset 0 -1px 1px #6998c31f,
+    0 1px 3px #06243e08, 0 12px 36px -14px #204d742b;
+  --blur: blur(24px) saturate(125%);
   --ink: #102e47;
   --muted: #536b80;
   --line: rgba(105, 152, 195, 0.23);
@@ -34,20 +39,31 @@
   --el-border-radius-base: 10px;
 }
 
+
+.glass,
+dialog {
+  background: var(--frost);
+  border: var(--rim);
+  box-shadow: var(--lift);
+  border-radius: 26px;
+}
 .glass {
-  background: rgba(255, 255, 255, 0.78);
-  -webkit-backdrop-filter: blur(22px);
-  backdrop-filter: blur(22px);
-  border: 1px solid rgba(105, 152, 195, 0.18);
-  border-radius: 22px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    0 8px 32px rgba(6, 36, 62, 0.045);
   padding: clamp(20px, 2vw, 30px);
 }
-
-@supports not (backdrop-filter: blur(1px)) {
-  .glass {
-    background: rgba(255, 255, 255, 0.95);
+/* Only surfaces with scenery or scrolling content underneath need a blur layer. */
+.auth-form, .metrics, .goal-glance, .top::before, .bar nav, dialog {
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :is(.auth-form.glass, .home .metrics, .hero .goal-glance, .top::before, .bar nav, dialog[open]) {
+    background: #f7fbff;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass:not(.focus), .bar nav, .top::before, dialog[open] {
+    background: #f7fbff !important;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }

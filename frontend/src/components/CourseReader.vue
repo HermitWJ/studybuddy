@@ -15,7 +15,7 @@ const pagesData = ref(null)
 const loadError = ref('')
 const pageNo = ref(1)
 const mode = ref('browse')
-const hlColor = ref('#fde047')
+const hlColor = ref('#6998c3')
 const notes = ref([])
 const noteError = ref('')
 const dragStart = ref(null)
@@ -283,16 +283,21 @@ function closeReader() {
         <div>
           <h2>{{ resource.title }}</h2>
           <small>
-            {{ resource.course_name ? '关联课程：' + resource.course_name + ' · ' : '' }}{{ resource.file_type.toUpperCase() }} 课件阅读与批注
+            {{ resource.course_name ? '关联课程：' + resource.course_name + ' · ' : '' }}
+            {{ resource.file_type.toUpperCase() }} 课件阅读与批注
           </small>
         </div>
         <button type="button" class="icon" aria-label="关闭阅读器" @click="closeReader"><X /></button>
       </div>
 
       <div class="reader-toolbar filters">
-        <button class="icon" title="上一页" :disabled="pageNo <= 1 || !pagesData" @click="goPage(-1)"><ChevronLeft /></button>
+        <button class="icon" title="上一页" :disabled="pageNo <= 1 || !pagesData" @click="goPage(-1)">
+          <ChevronLeft />
+        </button>
         <span class="page-info">第 {{ pageNo }} / {{ pageCount || '-' }} 页</span>
-        <button class="icon" title="下一页" :disabled="!pagesData || pageNo >= pageCount" @click="goPage(1)"><ChevronRight /></button>
+        <button class="icon" title="下一页" :disabled="!pagesData || pageNo >= pageCount" @click="goPage(1)">
+          <ChevronRight />
+        </button>
 
         <div class="tabs">
           <button type="button" :class="{ active: mode === 'browse' }" @click="mode = 'browse'">浏览</button>
@@ -301,7 +306,7 @@ function closeReader() {
         </div>
         <div v-if="mode === 'highlight'" class="colors">
           <button
-            v-for="c in ['#fde047', '#86efac', '#fbcfe8', '#93c5fd']"
+            v-for="c in ['#6998c3', '#a9c9e6', '#456d90', '#d89a96']"
             :key="c"
             type="button"
             class="swatch"
@@ -313,8 +318,12 @@ function closeReader() {
         </div>
 
         <div class="filters ai-tools">
-          <button type="button" class="soft" :disabled="!pagesData" @click="aiPanel = { kind: 'explain' }">AI 讲解</button>
-          <button type="button" class="soft" :disabled="!pagesData" @click="aiPanel = { kind: 'knowledge' }">知识点总结</button>
+          <button type="button" class="soft" :disabled="!pagesData" @click="aiPanel = { kind: 'explain' }">
+            AI 讲解
+          </button>
+          <button type="button" class="soft" :disabled="!pagesData" @click="aiPanel = { kind: 'knowledge' }">
+            知识点总结
+          </button>
           <button type="button" class="soft" :disabled="!pagesData" @click="openQa">AI 答疑</button>
         </div>
         <div class="filters pdf-tools">
@@ -454,7 +463,7 @@ dialog.reader-dialog {
   max-width: 97vw;
   height: 94dvh;
   max-height: 94dvh;
-  background: var(--canvas);
+  background: var(--frost);
   border-radius: 22px;
   padding: 20px;
 }
@@ -536,8 +545,9 @@ dialog.reader-dialog {
 }
 .hl-preview {
   position: absolute;
-  background: rgba(253, 224, 71, 0.5);
-  border: 1px dashed #ca8a04;
+  background: v-bind(hlColor);
+  opacity: 0.5;
+  border: 1px dashed var(--slate);
   pointer-events: none;
 }
 .note-pin {
@@ -548,18 +558,18 @@ dialog.reader-dialog {
   min-height: 0;
   padding: 0;
   border-radius: 50%;
-  background: #fef08a;
-  color: #713f12;
+  background: #fff;
+  color: var(--navy);
   font-size: 12px;
   font-weight: 700;
-  border: 1px solid #ca8a04;
+  border: 1px solid var(--slate);
   cursor: pointer;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 }
 .notes-side {
   width: 290px;
   flex: none;
-  overflow: hidden;
+  overflow: auto;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -584,8 +594,8 @@ dialog.reader-dialog {
   width: 100%;
 }
 .note-editor {
-  background: #fffbe6;
-  border: 1px solid #fde68a;
+  background: var(--wash);
+  border: 1px solid var(--line);
   border-radius: 12px;
   padding: 10px;
   gap: 6px;
