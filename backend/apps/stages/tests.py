@@ -244,8 +244,10 @@ class ArchiveStartConcurrencyTests(TransactionTestCase):
             with ThreadPoolExecutor(max_workers=2) as pool:
                 f1 = pool.submit(archive_worker)
                 f2 = pool.submit(start_worker)
-                f1.result()
-                f2.result()
+                self.assertEqual(f1.result(), 200)
+                self.assertEqual(f2.result(), 201)
+            s1.refresh_from_db()
+            self.assertEqual(s1.status, "archived")
 
             # 无论谁先拿锁，归档阶段都不应残留未结束专注记录
             self.assertFalse(
