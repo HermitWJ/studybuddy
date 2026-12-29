@@ -81,6 +81,10 @@ class AnalyticsTests(APITestCase):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json()["status"], "ok")
         self.assertTrue(r.json()["database"]["connected"])
+        from django.db import connection
+
+        self.assertEqual(r.json()["database"]["engine"], connection.vendor)
+        self.assertTrue(r.json()["database"]["version"])
 
     def test_搜索与打印接口一期未开放返回40402(self):
         for url in ("/api/v1/search", "/api/v1/reports/print"):
