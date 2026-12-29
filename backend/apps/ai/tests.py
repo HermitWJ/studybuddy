@@ -451,6 +451,35 @@ class AiByokTests(APITestCase):
             r = self.client.post("/api/v1/ai/qa", {"question_id": q.id, "messages": msgs}, format="json")
             self.assertEqual((r.status_code, r.json()["code"]), (400, 40001))
 
+    def test_SSE接口在Accept为text_event_stream时不报406(self):
+        self._save_key()
+        res = self._resource()
+        q = self._question()
+        fake = mock.MagicMock()
+        fake.chat_stream.return_value = iter([{"type": "delta", "text": "ok"}, {"type": "done"}])
+        with mock.patch("apps.ai.services.get_client", return_value=fake):
+            r_explain = self.client.post(
+                "/api/v1/ai/explain",
+                {"resource_id": res.id, "page_no": 1, "mode": "summary", "source_text": "三级模式"},
+                format="json",
+                HTTP_ACCEPT="text/event-stream",
+            )
+            body_explain = self._stream_text(r_explain)
+            fake.chat_stream.return_value = iter([{"type": "delta", "text": "ok"}, {"type": "done"}])
+            r_qa = self.client.post(
+                "/api/v1/ai/qa",
+                {"question_id": q.id, "messages": [{"role": "user", "content": "讲解一下"}]},
+                format="json",
+                HTTP_ACCEPT="text/event-stream",
+            )
+            body_qa = self._stream_text(r_qa)
+        self.assertEqual(r_explain.status_code, 200)
+        self.assertIn("text/event-stream", r_explain["Content-Type"])
+        self.assertIn("ok", body_explain)
+        self.assertEqual(r_qa.status_code, 200)
+        self.assertIn("text/event-stream", r_qa["Content-Type"])
+        self.assertIn("ok", body_qa)
+
     def test_T16_答疑上下文来自服务端且SSE成功(self):
         self._save_key()
         q = self._question()
