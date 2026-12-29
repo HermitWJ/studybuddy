@@ -12,13 +12,13 @@ from .serializers import TaskSerializer
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def health(request):
-    """健康检查：确认服务可用 + MySQL 连接正常。"""
+    """健康检查：确认服务可用且当前数据库连接正常。"""
     db_ok = True
     db_version = ""
     db_error = ""
     try:
         with connection.cursor() as cursor:
-            cursor.execute("SELECT VERSION()")
+            cursor.execute("SELECT sqlite_version()" if connection.vendor == "sqlite" else "SELECT VERSION()")
             db_version = cursor.fetchone()[0]
     except Exception as exc:  # noqa: BLE001
         db_ok = False
@@ -31,7 +31,7 @@ def health(request):
             "time": timezone.localtime().strftime("%Y-%m-%d %H:%M:%S"),
             "database": {
                 "connected": db_ok,
-                "engine": "mysql",
+                "engine": connection.vendor,
                 "version": db_version,
                 "error": db_error,
             },

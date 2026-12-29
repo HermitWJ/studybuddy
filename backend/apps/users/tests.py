@@ -172,14 +172,12 @@ class ReviewRegressionUsersTests(APITestCase):
         from django.db import connection
 
         with connection.cursor() as cursor:
-            cursor.execute(
-                """
-                SELECT REFERENCED_TABLE_NAME FROM information_schema.KEY_COLUMN_USAGE
-                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'django_admin_log'
-                  AND COLUMN_NAME = 'user_id' AND REFERENCED_TABLE_NAME IS NOT NULL
-                """
-            )
-            refs = [row[0] for row in cursor.fetchall()]
+            constraints = connection.introspection.get_constraints(cursor, "django_admin_log")
+            refs = [
+                item["foreign_key"][0]
+                for item in constraints.values()
+                if item["columns"] == ["user_id"] and item.get("foreign_key")
+            ]
         self.assertIn("users", refs)
 
 
