@@ -474,9 +474,11 @@ class CoursewareNotesApiTests(APITestCase):
         doc = fitz.open(stream=raw, filetype="pdf")
         try:
             self.assertEqual(doc.page_count, 2)
-            annots = list(doc[0].annots() or [])
+            # 批注依赖所属页面，在读取批注类型前保持页面引用。
+            page = doc[0]
+            annots = list(page.annots() or [])
             self.assertTrue(any(a.type[1] == "Highlight" for a in annots))
-            text_p1 = doc[0].get_text("text")
+            text_p1 = page.get_text("text")
             self.assertIn("重点掌握上下文切换开销", text_p1)
             self.assertNotIn("其他用户的私密批注", text_p1)
         finally:
