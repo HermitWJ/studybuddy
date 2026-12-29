@@ -10,6 +10,7 @@ class Stage(models.Model):
     semester = models.CharField("学期", max_length=16)
     edu_level = models.CharField("学段", max_length=16, default="college")
     name = models.CharField("阶段名", max_length=64)
+    first_monday = models.DateField(null=True, blank=True)
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
     status = models.CharField(

@@ -64,6 +64,7 @@ def create_stage(user_id: int, data: dict) -> Stage:
                 semester=semester,
                 edu_level=data.get("edu_level") or "college",
                 name=str(data.get("name", "")).strip() or f"{grade}{semester}",
+                first_monday=data["first_monday"],
                 start_date=data.get("start_date"),
                 end_date=data.get("end_date"),
                 status="active",

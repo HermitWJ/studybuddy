@@ -18,22 +18,76 @@ class StageCheckinTests(APITestCase):
         self.client = auth_client(self.user)
 
     def test_首阶段自动设为当前且重复年级学期返回40903(self):
-        r1 = self.client.post("/api/v1/stages", {"grade": "大一", "semester": "上学期", "name": "大一上"}, format="json")
+        r1 = self.client.post(
+            "/api/v1/stages",
+            {"grade": "大一", "semester": "上学期", "name": "大一上", "first_monday": "2026-09-07"},
+            format="json",
+        )
         self.assertEqual(r1.status_code, 201)
         self.assertTrue(r1.json()["data"]["is_current"])
         listing = self.client.get("/api/v1/stages")
         self.assertEqual(listing.status_code, 200)
         self.assertEqual(listing.json()["data"], [r1.json()["data"]])
 
-        r2 = self.client.post("/api/v1/stages", {"grade": "大一", "semester": "上学期", "name": "重名"}, format="json")
+        r2 = self.client.post(
+            "/api/v1/stages",
+            {"grade": "大一", "semester": "上学期", "name": "重名", "first_monday": "2026-09-07"},
+            format="json",
+        )
         self.assertEqual(r2.status_code, 409)
         self.assertEqual(r2.json()["code"], 40903)
         self.assertEqual(Stage.objects.filter(user_id=self.user.id).count(), 1)
 
+    def test_新建阶段不能缺少有效的第一周周一(self):
+        base = {"grade": "大一", "semester": "上", "name": "大一上"}
+        for extra in [{}, {"first_monday": None}, {"first_monday": "2026-09-08"}, {"first_monday": "bad"}]:
+            with self.subTest(extra=extra):
+                r = self.client.post("/api/v1/stages", {**base, **extra}, format="json")
+                self.assertEqual(r.status_code, 400)
+                self.assertEqual(r.json()["code"], 40001)
+        self.assertFalse(Stage.objects.filter(user_id=self.user.id).exists())
+
+    def test_旧阶段补录和归档保护(self):
+        stage = make_stage(self.user)
+        url = f"/api/v1/stages/{stage.pk}/calendar"
+        self.assertIsNone(self.client.get("/api/v1/stages").json()["data"][0]["first_monday"])
+        self.assertEqual(self.client.put(url, {}, format="json").status_code, 400)
+        for _ in range(2):
+            response = self.client.put(url, {"first_monday": "2026-09-07"}, format="json")
+            self.assertEqual(response.json()["data"]["first_monday"], "2026-09-07")
+        self.client.post(f"/api/v1/stages/{stage.pk}/archive", {}, format="json")
+        response = self.client.put(url, {"first_monday": "2026-09-14"}, format="json")
+        self.assertEqual(response.status_code, 422)
+        stage.refresh_from_db()
+        self.assertEqual(stage.first_monday.isoformat(), "2026-09-07")
+
+    def test_教学周起点只允许本人设置周一(self):
+        r = self.client.post(
+            "/api/v1/stages",
+            {"grade": "大一", "semester": "上学期", "name": "大一上", "first_monday": "2026-09-07"},
+            format="json",
+        )
+        self.assertEqual(r.status_code, 201)
+        data = r.json()["data"]
+        self.assertEqual(data["first_monday"], "2026-09-07")
+        self.assertIsNone(data["end_date"])
+        url = f"/api/v1/stages/{data['id']}/calendar"
+        for day in [None, "2026-09-08"]:
+            self.assertEqual(self.client.put(url, {"first_monday": day}, format="json").status_code, 400)
+        payload = {"first_monday": "2026-08-31"}
+        other = auth_client(make_user("other_calendar"))
+        self.assertEqual(other.put(url, payload, format="json").status_code, 403)
+        self.assertEqual(self.client.put(url, payload, format="json").status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/stages").json()["data"][0]["first_monday"], "2026-08-31")
+
     def test_阶段切换隔离任务且回切完整可见(self):
         s1 = make_stage(self.user, "大一上", "大一", "上学期")
         self.client.post("/api/v1/tasks", {"title": "高数作业"}, format="json")
-        r_new = self.client.post("/api/v1/stages", {"grade": "大二", "semester": "上学期", "name": "大二上"}, format="json")
+        r_new = self.client.post(
+            "/api/v1/stages",
+            {"grade": "大二", "semester": "上学期", "name": "大二上", "first_monday": "2026-09-07"},
+            format="json",
+        )
         s2_id = r_new.json()["data"]["id"]
         self.client.post(f"/api/v1/stages/{s2_id}/activate", format="json")
 
@@ -174,7 +228,9 @@ class ReviewRegressionStagesTests(APITestCase):
         self.assertEqual(r_new.json()["data"]["stage_id"], s2.id)
 
         # paused 会话在归档时按 abandoned(0 分钟) 结算，不把整段暂停墙钟时间计入学习时长
-        self.client.patch(f"/api/v1/focus-sessions/{r_new.json()['data']['id']}/pause", {"action": "pause"}, format="json")
+        self.client.patch(
+            f"/api/v1/focus-sessions/{r_new.json()['data']['id']}/pause", {"action": "pause"}, format="json"
+        )
         self.client.post(f"/api/v1/stages/{s2.id}/archive", format="json")
         paused_settled = FocusSession.objects.get(pk=r_new.json()["data"]["id"])
         self.assertEqual(paused_settled.status, "abandoned")
@@ -187,14 +243,20 @@ class ReviewRegressionStagesTests(APITestCase):
 
     def test_非法学段日期范围与打卡参数返回40001(self):
         r_lvl = self.client.post(
-            "/api/v1/stages", {"grade": "大一", "semester": "上", "edu_level": "invalid-lv"}, format="json"
+            "/api/v1/stages", {
+                "grade": "大一", "semester": "上", "name": "大一上",
+                "first_monday": "2026-09-07", "edu_level": "invalid-lv",
+            }, format="json"
         )
         self.assertEqual(r_lvl.status_code, 400)
         self.assertEqual(r_lvl.json()["code"], 40001)
 
         r_date = self.client.post(
             "/api/v1/stages",
-            {"grade": "大一", "semester": "上", "start_date": "2026-10-01", "end_date": "2026-09-01"},
+            {
+                "grade": "大一", "semester": "上", "name": "大一上", "first_monday": "2026-09-07",
+                "start_date": "2026-10-01", "end_date": "2026-09-01",
+            },
             format="json",
         )
         self.assertEqual(r_date.status_code, 400)

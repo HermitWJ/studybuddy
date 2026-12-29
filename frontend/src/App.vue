@@ -32,7 +32,7 @@ const nav = [
 ]
 const grade = ref('大一')
 const semester = ref('上学期')
-const dates = ref({})
+const firstMonday = ref('')
 const name = ref('')
 watch(
   () => route.meta.public,
@@ -51,7 +51,7 @@ watch(
 watch(
   () => app.stageForm,
   () => {
-    dates.value = {}
+    firstMonday.value = ''
     name.value = ''
   },
 )
@@ -68,8 +68,7 @@ async function createStage() {
     grade: grade.value,
     semester: semester.value,
     name: name.value || grade.value + semester.value,
-    start_date: dates.value.start || null,
-    end_date: dates.value.end || null,
+    first_monday: firstMonday.value,
     edu_level: app.user.edu_level,
   })
   app.stageForm = false
@@ -179,10 +178,8 @@ function changeStage(event) {
         >
       </div>
       <label>阶段名称<input v-model.trim="name" :placeholder="grade + semester" maxlength="64" /></label>
-      <div class="pair">
-        <label>开始日期<input type="date" v-model="dates.start" /></label
-        ><label>结束日期<input type="date" :min="dates.start" v-model="dates.end" /></label>
-      </div>
+      <label>第一教学周的周一<input type="date" required min="1900-01-01" step="7" v-model="firstMonday" /></label>
+      <small>按校历选择第一周的周一。添加课程后，系统会按最后一个有课的教学周推算课表结束日。</small>
     </Modal>
     <AiSetupWizard />
   </template>
