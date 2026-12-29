@@ -26,9 +26,21 @@ const collForm = ref()
 const assignModal = ref()
 const aiQuizOpen = ref(false)
 const difficulties = { easy: '简单', medium: '中等', hard: '困难' }
+const loading = ref(false)
+const loadError = ref('')
+const collectionsFailed = ref(false)
 let version = 0
+let collectionVersion = 0
 async function loadCollections() {
-  collections.value = await api.get('/wrong-collections').catch(() => [])
+  const id = ++collectionVersion
+  try {
+    const data = await api.get('/wrong-collections')
+    if (id !== collectionVersion) return
+    collections.value = data
+    collectionsFailed.value = false
+  } catch {
+    if (id === collectionVersion) collectionsFailed.value = true
+  }
 }
 async function load() {
   const paths = { 题库: '/questions', 练习卷: '/papers', 错题本: '/wrong-book' }
@@ -38,8 +50,17 @@ async function load() {
   )
   let url = paths[props.tab]
   if (props.tab === '错题本' && activeColl.value) url = `/wrong-collections/${activeColl.value}/questions`
-  const data = await api.get(url, params)
-  if (id === version) rows.value = data
+  rows.value = []
+  loading.value = true
+  loadError.value = ''
+  try {
+    const data = await api.get(url, params)
+    if (id === version) rows.value = data
+  } catch (error) {
+    if (id === version) loadError.value = error.message || '列表加载失败'
+  } finally {
+    if (id === version) loading.value = false
+  }
 }
 watch(
   () => props.tab,
@@ -52,7 +73,9 @@ watch(
   },
   { immediate: true },
 )
-watch(activeColl, load)
+watch(activeColl, () => {
+  if (props.tab === '错题本') load()
+})
 function currentColl() {
   return collections.value.find((c) => String(c.id) === String(activeColl.value)) || null
 }
@@ -78,6 +101,10 @@ async function removeCurrentColl() {
   await loadCollections()
 }
 async function repracticeCurrent() {
+  if (!app.current) {
+    app.stageForm = true
+    return
+  }
   const ids = rows.value.map((r) => r.question_id).filter(Boolean).slice(0, 100)
   if (!ids.length) return
   const c = currentColl()
@@ -285,6 +312,9 @@ async function toggle(w) {
       </div>
     </template>
     <template v-else>
+      <div v-if="collectionsFailed" class="banner spread" role="alert">
+        错题本目录加载失败<button type="button" class="link" @click="loadCollections">重试</button>
+      </div>
       <div class="spread coll-bar">
         <div class="filters">
           <select v-model="activeColl" aria-label="错题本选择">
@@ -297,21 +327,23 @@ async function toggle(w) {
             <option value="1">已掌握</option>
           </select>
           <button type="button" class="soft" @click="collForm = { title: '', description: '' }">新建错题本</button>
-          <template v-if="activeColl">
+          <template v-if="currentColl()">
             <button
               type="button"
               class="link"
-              @click="collForm = { id: currentColl()?.id, title: currentColl()?.title, description: currentColl()?.description }"
+              @click="collForm = { ...currentColl() }"
             >
               重命名
             </button>
             <button type="button" class="link" @click="removeCurrentColl">删除本册</button>
           </template>
         </div>
-        <button v-if="activeColl" type="button" class="primary" :disabled="!rows.length" @click="repracticeCurrent">本册错题重练</button>
+        <button v-if="activeColl" type="button" class="primary" :disabled="!rows.length" @click="repracticeCurrent">
+          本册错题重练
+        </button>
         <button v-else class="primary" @click="make('wrong')">错题重练</button>
       </div>
-      <div class="row" v-for="w in rows" :key="w.id">
+      <div class="row" v-for="w in rows" :key="w.question_id">
         <details class="item-text">
           <summary>
             {{ w.question.stem
@@ -332,7 +364,13 @@ async function toggle(w) {
         </template>
       </div>
     </template>
-    <div v-if="!rows.length" class="empty">暂无记录</div>
+    <div v-if="loading" class="empty" role="status">正在加载{{ tab }}…</div>
+    <div v-else-if="loadError" class="empty" role="alert">
+      {{ loadError }}<button type="button" class="soft" @click="load">重新加载</button>
+    </div>
+    <div v-else-if="!rows.length" class="empty">
+      {{ tab === '错题本' ? '当前范围内没有错题' : '暂无记录' }}
+    </div>
   </section>
   <AiQaPanel v-if="qa" :question-id="qa.id" :stem="qa.stem" @close="qa = null" />
   <AiQuizModal v-if="aiQuizOpen" @close="aiQuizOpen = false" @created="onAiCreated" />
