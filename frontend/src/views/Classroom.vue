@@ -14,7 +14,7 @@ import { api, confirmAction, mediaUrl, uploadData, warn } from '@/api/request'
 import { useAppStore, weekdays } from '@/stores/app'
 import Modal from '@/components/Modal.vue'
 import CourseReader from '@/components/CourseReader.vue'
-import { formatWeekRange, inWeek } from '@/utils/weeks'
+import { formatWeekRange, lessonsForWeek } from '@/utils/weeks'
 
 const app = useAppStore()
 const readerResource = ref()
@@ -23,6 +23,10 @@ const importForm = ref({ stage_id: null, file: null })
 const importReport = ref(null)
 
 function openImportSchedule() {
+  if (!app.current) {
+    app.stageForm = true
+    return
+  }
   importForm.value = { stage_id: app.current?.id || null, file: null }
   importOpen.value = true
 }
@@ -51,7 +55,7 @@ async function downloadImportTemplate() {
 const tab = ref('课程表')
 const week = ref('')
 const list = ref(false)
-const lessons = computed(() => app.schedules.filter((l) => inWeek(l, week.value)))
+const lessons = computed(() => lessonsForWeek(week.value, app.schedules))
 const course = ref()
 const lesson = ref()
 const resource = ref()
@@ -395,25 +399,44 @@ async function openFile(r) {
       <a class="soft" :href="mediaUrl(preview.url)" download>下载文件</a>
     </Modal>
     <CourseReader v-if="readerResource" :resource="readerResource" @close="readerResource = null" />
-    <Modal v-if="importOpen" title="导入学期课表（.xls / .xlsx）" submit="开始导入" :save="saveScheduleImport" @close="importOpen = false">
+    <Modal
+      v-if="importOpen"
+      title="导入学期课表（.xls / .xlsx）"
+      submit="开始导入"
+      :save="saveScheduleImport"
+      @close="importOpen = false"
+    >
       <p>支持学校教务系统导出的 .xls 课表或下方标准模板；自动创建缺失课程，时间冲突或重复行跳过并生成报告。</p>
       <label>
         导入到学习阶段
         <select v-model="importForm.stage_id" required>
-          <option v-for="s in app.stages.filter((s) => s.status === 'active')" :key="s.id" :value="s.id">{{ s.name }}</option>
+          <option v-for="s in app.stages.filter((s) => s.status === 'active')" :key="s.id" :value="s.id">
+            {{ s.name }}
+          </option>
         </select>
       </label>
-      <label>课表文件<input type="file" required accept=".xls,.xlsx" @change="importForm.file = $event.target.files[0]" /></label>
+      <label>
+        课表文件
+        <input type="file" required accept=".xls,.xlsx" @change="importForm.file = $event.target.files[0]" />
+      </label>
       <button type="button" class="link" @click="downloadImportTemplate">下载标准 Excel 导入模板</button>
     </Modal>
-    <Modal v-if="importReport" :title="'课表导入报告（成功 ' + importReport.created + ' 条）'" submit="完成" :save="() => (importReport = null)" @close="importReport = null">
+    <Modal
+      v-if="importReport"
+      :title="'课表导入报告（成功 ' + importReport.created + ' 条）'"
+      submit="完成"
+      :save="() => (importReport = null)"
+      @close="importReport = null"
+    >
       <p>
         新增排课 {{ importReport.created }} 条，自动新建课程 {{ importReport.courses_created }} 门；跳过重复
         {{ importReport.skipped_duplicate }} 条，跳过冲突 {{ importReport.skipped_conflict }} 条，解析失败
         {{ importReport.failed }} 条。<span v-if="importReport.term_text">（文件学年学期：{{ importReport.term_text }}）</span>
       </p>
       <div v-if="importReport.errors?.length" class="scroll stack">
-        <small v-for="(e, i) in importReport.errors" :key="i">第 {{ e.row }} 行{{ e.weekday ? '（周' + e.weekday + '）' : '' }}：{{ e.reason }}</small>
+        <small v-for="(e, i) in importReport.errors" :key="i">
+          第 {{ e.row }} 行{{ e.weekday ? '（周' + e.weekday + '）' : '' }}：{{ e.reason }}
+        </small>
       </div>
       <p v-else>全部排课均已成功导入，无跳过项。</p>
     </Modal>
