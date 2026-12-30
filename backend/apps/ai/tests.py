@@ -22,7 +22,7 @@ TEST_KEY = "sk-" + "a" * 32
 class AiTableTests(APITestCase):
     def test_ai_call_log表存在且字段完整(self):
         log = AiCallLog.objects.create(
-            user_id=1,
+            user_id=make_user("ai_log").pk,
             stage_id=None,
             biz_type="explain",
             status="error",
@@ -80,7 +80,7 @@ class AiByokTests(APITestCase):
     def _question(self, qtype="single", owner_id=None):
         return Question.objects.create(
             owner_id=self.user.id if owner_id is None else owner_id,
-            created_by=self.user.id,
+            creator_id=self.user.id,
             status=1,
             edu_level="college",
             qtype=qtype,
@@ -373,15 +373,37 @@ class AiByokTests(APITestCase):
         self.assertEqual((log.status, log.error_code), ("timeout", "50401"))
         self.assertEqual(services.quota.used_today(self.user.id), 0)
 
+    def test_close_after_done_keeps_success(self):
+        cfg = UserAiConfig(provider="deepseek", model="deepseek-chat")
+        ticket = services.quota.reserve(self.user.pk, self.stage.pk, cfg, "qa", "done")
+        with mock.patch("apps.ai.services.get_client") as client:
+            client.return_value.chat_stream.return_value = iter([{"type": "done"}])
+            stream = services._stream_sse(
+                user_id=self.user.pk, stage_id=self.stage.pk, biz_type="qa", request_id="done",
+                ticket=ticket, key=TEST_KEY, provider=cfg.provider, model=cfg.model, messages=[], max_tokens=16,
+            )
+            self.assertIn("event: done", next(stream))
+            stream.close()
+        self.assertEqual(AiCallLog.objects.get(pk=ticket.log_id).status, "success")
+
+    def test_unexpected_exception_frees_reservation(self):
+        cfg = UserAiConfig(provider="deepseek", model="deepseek-chat")
+        ticket = services.quota.reserve(self.user.pk, self.stage.pk, cfg, "gen_quiz", "err")
+        with self.assertRaises(ValueError), services.quota.settle(ticket):
+            raise ValueError("bad response")
+        self.assertEqual(AiCallLog.objects.get(pk=ticket.log_id).status, "error")
+
     def test_T11_客户端中途断开记CLIENT_ABORT日志(self):
         fake = mock.MagicMock()
         fake.chat_stream.return_value = iter(
             {"type": "delta", "text": f"块{i}"} for i in range(100)
         )
         with mock.patch("apps.ai.services.get_client", return_value=fake):
+            cfg = UserAiConfig(provider="deepseek", model="deepseek-chat")
+            ticket = services.quota.reserve(self.user.id, self.stage.id, cfg, "explain", "rid-abort")
             gen = services._stream_sse(
                 user_id=self.user.id, stage_id=self.stage.id, biz_type="explain", request_id="rid-abort",
-                started_ms=0, key=TEST_KEY, provider="deepseek", model="deepseek-chat",
+                ticket=ticket, key=TEST_KEY, provider="deepseek", model="deepseek-chat",
                 messages=[{"role": "user", "content": "hi"}], max_tokens=64,
             )
             next(gen)
