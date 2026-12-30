@@ -6,7 +6,7 @@ from django.core.files.uploadedfile import UploadedFile
 from .exceptions import PayloadTooLargeError, UnsupportedFileError, ValidationError
 
 ALLOWED_EXTS = {".pdf", ".png", ".jpg", ".jpeg", ".gif", ".doc", ".docx", ".ppt", ".pptx", ".txt", ".xlsx", ".json"}
-MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 
 # 扩展名对应的允许 MIME（基础校验，拦截显式声明的不匹配 MIME）
 MIME_TYPES_BY_EXT = {
@@ -40,7 +40,7 @@ def validate_upload(upload: UploadedFile) -> str:
     if ext not in ALLOWED_EXTS:
         raise UnsupportedFileError(f"不支持的文件类型，仅允许：{', '.join(sorted(ALLOWED_EXTS))}")
     if upload.size > MAX_UPLOAD_BYTES:
-        raise PayloadTooLargeError("文件大小不能超过 20MB")
+        raise PayloadTooLargeError("课件大小不能超过 100MB")
     ct = (getattr(upload, "content_type", "") or "").split(";")[0].strip().lower()
     if ct and ct not in MIME_TYPES_BY_EXT[ext] and ct not in GENERIC_BINARY_MIMES:
         raise UnsupportedFileError(f"文件 MIME 类型({ct})与扩展名 {ext} 不匹配")
@@ -49,6 +49,8 @@ def validate_upload(upload: UploadedFile) -> str:
 
 def validate_avatar(upload: UploadedFile) -> str:
     """头像专用校验：仅图片扩展名 + 图片 MIME + 文件魔数头校验。"""
+    if upload.size > 20 * 1024 * 1024:
+        raise PayloadTooLargeError("头像大小不能超过 20MB")
     ext = validate_upload(upload)
     if ext not in IMAGE_EXTS:
         raise UnsupportedFileError("头像仅支持 png / jpg / jpeg / gif 图片文件")
