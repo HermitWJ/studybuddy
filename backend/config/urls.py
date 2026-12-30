@@ -57,6 +57,7 @@ handler404 = api_not_found_handler
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/health", v1_health, name="api_health"),
+    path("", include("apps.common.manage_api")),
     *auth_urls,
     *user_urls,
     *stages_urls,
