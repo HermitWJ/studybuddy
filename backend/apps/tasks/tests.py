@@ -50,7 +50,7 @@ class TaskFocusTests(APITestCase):
 
     def test_越权访问他人任务返回40302(self):
         other = make_user("task_victim")
-        other_task = Task.objects.create(user_id=other.id, stage_id=self.stage.id, title="他人任务")
+        other_task = Task.objects.create(user_id=other.id, stage_id=make_stage(other).pk, title="他人任务")
         for method in ("patch", "delete"):
             resp = getattr(self.client, method)(f"/api/v1/tasks/{other_task.id}", {}, format="json")
             self.assertEqual(resp.status_code, 403)

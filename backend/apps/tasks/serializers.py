@@ -7,12 +7,15 @@ from .models import Task
 class TaskSerializer(serializers.ModelSerializer):
     """任务读写序列化。"""
 
+    course_id = serializers.IntegerField(min_value=1, required=False, allow_null=True)
+    version = serializers.IntegerField(min_value=1, required=False)
     title = serializers.CharField(min_length=1, max_length=150, trim_whitespace=True)
 
     class Meta:
         model = Task
         fields = [
             "id",
+            "version",
             "course_id",
             "title",
             "description",
@@ -24,6 +27,10 @@ class TaskSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["id", "status", "completed_at", "created_at", "updated_at"]
+
+
+class TaskVersionSerializer(serializers.Serializer):
+    version = serializers.IntegerField(min_value=1, required=False)
 
 
 class TaskQuerySerializer(serializers.Serializer):

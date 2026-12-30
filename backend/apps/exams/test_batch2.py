@@ -17,7 +17,7 @@ class WrongCollectionTests(APITestCase):
     def _question(self, owner_id=None, stem="进程同步经典题", status=1, edu_level="college"):
         return Question.objects.create(
             owner_id=self.user.id if owner_id is None else owner_id,
-            created_by=self.user.id,
+            creator_id=self.user.id,
             status=status, edu_level=edu_level, qtype="single",
             stem=stem, options={"A": "互斥", "B": "并行", "C": "死锁", "D": "饥饿"},
             answer="A", analysis="临界资源需互斥访问", difficulty="easy",

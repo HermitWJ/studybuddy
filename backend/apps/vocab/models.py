@@ -5,8 +5,12 @@ from django.db import models
 class WordBook(models.Model):
     """word_book 词书：owner_id=NULL 表示公共词书。"""
 
-    owner_id = models.BigIntegerField(null=True, blank=True)
-    created_by = models.BigIntegerField(null=True, blank=True)
+    owner = models.ForeignKey(
+        "users.User", on_delete=models.PROTECT, related_name="+", db_column="owner_id", null=True, blank=True, db_index=False,
+    )
+    creator = models.ForeignKey(
+        "users.User", on_delete=models.PROTECT, related_name="+", db_column="created_by", null=True, blank=True, db_index=False,
+    )
     title = models.CharField("书名", max_length=100)
     description = models.CharField("描述", max_length=255, blank=True, default="")
     source = models.CharField(
@@ -21,12 +25,15 @@ class WordBook(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(status__in=[0, 1, 2]), name="ck_book_status"),
+        ]
         db_table = "word_book"
         verbose_name = "词书"
         verbose_name_plural = "词书"
         indexes = [
-            models.Index(fields=["owner_id", "status", "edu_level"], name="idx_wb_owner_status"),
-            models.Index(fields=["created_by"], name="idx_created_by"),
+            models.Index(fields=["owner", "status", "edu_level"], name="idx_wb_owner_status"),
+            models.Index(fields=["creator"], name="idx_created_by"),
         ]
 
     def __str__(self) -> str:
@@ -36,7 +43,9 @@ class WordBook(models.Model):
 class Word(models.Model):
     """word 单词：归属词书 book_id。"""
 
-    book_id = models.BigIntegerField()
+    book = models.ForeignKey(
+        "vocab.WordBook", on_delete=models.PROTECT, related_name="+", db_column="book_id", db_index=False,
+    )
     spelling = models.CharField("拼写", max_length=64)
     phonetic = models.CharField("音标", max_length=64, blank=True, default="")
     meaning = models.CharField("释义", max_length=255)
@@ -48,8 +57,7 @@ class Word(models.Model):
         verbose_name = "单词"
         verbose_name_plural = "单词"
         indexes = [
-            models.Index(fields=["book_id"], name="idx_book"),
-            models.Index(fields=["book_id", "spelling"], name="idx_book_spelling"),
+            models.Index(fields=["book", "spelling"], name="idx_book_spelling"),
         ]
 
     def __str__(self) -> str:
@@ -59,8 +67,12 @@ class Word(models.Model):
 class UserWord(models.Model):
     """user_word 用户词汇：掌握度与复习计划。"""
 
-    user_id = models.BigIntegerField()
-    word_id = models.BigIntegerField()
+    user = models.ForeignKey(
+        "users.User", on_delete=models.PROTECT, related_name="+", db_column="user_id", db_index=False,
+    )
+    word = models.ForeignKey(
+        "vocab.Word", on_delete=models.PROTECT, related_name="+", db_column="word_id",
+    )
     mastery = models.CharField(
         "掌握度",
         max_length=16,
@@ -78,17 +90,23 @@ class UserWord(models.Model):
         db_table = "user_word"
         verbose_name = "用户词汇"
         verbose_name_plural = "用户词汇"
-        constraints = [models.UniqueConstraint(fields=["user_id", "word_id"], name="uk_user_word")]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(correct_count__lte=models.F("review_count")), name="ck_review_counts"),
+            models.UniqueConstraint(fields=["user", "word"], name="uk_user_word")]
         indexes = [
-            models.Index(fields=["user_id", "mastery", "next_review_at"], name="idx_user_mastery_review"),
+            models.Index(fields=["user", "mastery", "next_review_at"], name="idx_user_mastery_review"),
         ]
 
 
 class ReviewLog(models.Model):
     """review_log 复习记录：追加写。"""
 
-    user_word_id = models.BigIntegerField()
-    user_id = models.BigIntegerField()
+    user_word = models.ForeignKey(
+        "vocab.UserWord", on_delete=models.PROTECT, related_name="+", db_column="user_word_id", db_index=False,
+    )
+    user = models.ForeignKey(
+        "users.User", on_delete=models.PROTECT, related_name="+", db_column="user_id", db_index=False,
+    )
     result = models.CharField("结果", max_length=8, choices=[("correct", "正确"), ("wrong", "错误")])
     mode = models.CharField(
         "模式",
@@ -103,6 +121,6 @@ class ReviewLog(models.Model):
         verbose_name = "复习记录"
         verbose_name_plural = "复习记录"
         indexes = [
-            models.Index(fields=["user_word_id", "reviewed_at"], name="idx_uw_time"),
-            models.Index(fields=["user_id", "reviewed_at"], name="idx_rl_user_time"),
+            models.Index(fields=["user_word", "reviewed_at"], name="idx_uw_time"),
+            models.Index(fields=["user", "reviewed_at"], name="idx_rl_user_time"),
         ]

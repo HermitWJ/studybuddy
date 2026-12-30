@@ -8,6 +8,7 @@ const props = defineProps({ compact: Boolean })
 const app = useAppStore()
 const priorities = { high: '高', medium: '中', low: '低' }
 const draft = ref(null)
+const conflict = ref(null)
 const status = ref('')
 const date = ref('')
 const course = ref('')
@@ -26,35 +27,52 @@ function edit(t = {}) {
     app.stageForm = true
     return
   }
+  conflict.value = null
   draft.value = {
     id: t.id,
+    version: t.version,
     title: t.title || '',
     description: t.description || '',
     priority: t.priority || 'medium',
     due_date: t.id ? t.due_date : date.value || app.date,
-    course_id: t.course_id || course.value || null,
+    course_id: t.id ? t.course_id : course.value || null,
   }
 }
 async function save() {
   const { id, ...body } = draft.value
   body.due_date ||= null
-  if (id) await api.patch('/tasks/' + id, body)
-  else await api.post('/tasks', body)
+  try {
+    if (id) await api.patch('/tasks/' + id, body)
+    else await api.post('/tasks', body)
+  } catch (error) {
+    if (error.code !== 40905 || !error.data?.current) throw error
+    conflict.value = error.data.current
+    await app.refresh()
+    return false
+  }
   draft.value = null
   await app.refresh()
 }
 async function toggle(t) {
   pending.value.add(t.id)
   try {
-    Object.assign(t, await api.patch('/tasks/' + t.id + '/toggle'))
+    Object.assign(t, await api.patch('/tasks/' + t.id + '/toggle', { version: t.version }))
     await app.refresh()
+  } catch (error) {
+    if (error.code === 40905) await app.refresh()
+    else throw error
   } finally {
     pending.value.delete(t.id)
   }
 }
 async function remove(t) {
   if (!(await confirmAction('删除任务「' + t.title + '」？'))) return
-  await api.delete('/tasks/' + t.id)
+  try {
+    await api.delete('/tasks/' + t.id + '?version=' + t.version)
+  } catch (error) {
+    if (error.code === 40905) return app.refresh()
+    throw error
+  }
   if (app.selected === t.id && !app.session) app.selected = null
   await app.refresh()
 }
@@ -117,6 +135,14 @@ async function remove(t) {
     </div>
     <RouterLink v-if="compact" class="more" to="/plan">查看全部任务<ArrowUpRight /></RouterLink>
     <Modal v-if="draft" :title="draft.id ? '编辑任务' : '添加任务'" :save="save" @close="draft = null">
+      <aside v-if="conflict" class="version-warning" role="alert">
+        <strong>任务已更新 · 你的草稿仍在下方</strong>
+        <p>最新版本 {{ conflict.version }}　{{ conflict.title }} · {{ priorities[conflict.priority] }}
+          · {{ conflict.due_date || '无截止日期' }} · {{ conflict.status ? '已完成' : '待办' }}</p>
+        <p>{{ app.courses.find(c => c.id === conflict.course_id)?.name || '自主学习' }}　{{ conflict.description }}</p>
+        <button type="button" class="soft" @click="edit(conflict)">改用最新内容</button>
+        <button type="button" class="soft" @click="draft.version = conflict.version; conflict = null">保留草稿，核对后再保存</button>
+      </aside>
       <label
         >任务名称<input
           v-model.trim="draft.title"
@@ -142,3 +168,9 @@ async function remove(t) {
     </Modal>
   </section>
 </template>
+
+<style scoped>
+.version-warning { background:#fff6e5; color:#794800; padding:14px; border-radius:14px; overflow-wrap:anywhere }
+.version-warning p { margin:6px 0; white-space:pre-wrap; max-height:110px; overflow:auto }
+.version-warning button { margin:6px 6px 0 0 }
+</style>

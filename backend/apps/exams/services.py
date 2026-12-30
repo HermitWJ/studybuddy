@@ -16,7 +16,7 @@ from apps.common.permissions import check_stage_writable
 from apps.stages.models import Stage
 from apps.stages.services import get_current_stage, resolve_stage_id
 
-from .models import AnswerRecord, Paper, PaperQuestion, Question, WrongBook
+from .models import AnswerRecord, Paper, PaperQuestion, Question, WrongBook, WrongCollectionItem
 
 OBJECTIVE_TYPES = {"single", "multiple", "judge", "blank"}
 STATUS_PUBLISHED = 1
@@ -88,7 +88,7 @@ def create_question(user_id: int, edu_level: str, data: dict, source: str = "man
         data["course_id"] = owner_course(user_id, int(data["course_id"])).id
     return Question.objects.create(
         owner_id=user_id,
-        created_by=user_id,
+        creator_id=user_id,
         course_id=data.get("course_id") or None,
         chapter=data.get("chapter") or "",
         qtype=data["qtype"],
@@ -117,7 +117,7 @@ def batch_create_questions(user_id: int, edu_level: str, items: list[dict], sour
 
 
 def _owned_question(user_id: int, pk: int) -> Question:
-    q = Question.objects.filter(pk=pk).first()
+    q = Question.objects.select_for_update().filter(pk=pk).first()
     if q is None:
         raise NotFoundError("题目不存在")
     if q.owner_id is None or q.owner_id != user_id:
@@ -143,7 +143,7 @@ def update_question(user_id: int, pk: int, data: dict) -> Question:
 def delete_question(user_id: int, pk: int) -> dict:
     """删除自建题目：若已被历史试卷引用则做下架隐藏以保留试卷可追溯。"""
     q = _owned_question(user_id, pk)
-    if PaperQuestion.objects.filter(question_id=q.id).exists():
+    if any(m.objects.filter(question_id=q.id).exists() for m in (PaperQuestion, WrongBook, WrongCollectionItem)):
         q.status = 2
         q.save(update_fields=["status", "updated_at"])
         return {"id": q.id, "deleted": False, "hidden": True}
@@ -237,6 +237,7 @@ def compose_paper(user_id: int, edu_level: str, data: dict) -> Paper:
             PaperQuestion(
                 paper_id=paper.id,
                 question_id=q.id,
+                snapshot=freeze_question(q),
                 score=base + (1 if idx < rem else 0),
                 sort_no=idx + 1,
             )
@@ -257,9 +258,23 @@ def _normalize_answers(raw: dict) -> dict[int, str]:
     return result
 
 
+def freeze_question(q):
+    """按组卷时点留存评分依据，不能随题库修改。"""
+    return {key: getattr(q, key) for key in (
+        "owner_id", "course_id", "chapter", "qtype", "stem", "options", "difficulty",
+        "edu_level", "status", "source", "answer", "analysis",
+    )}
+
+
+def paper_question(pq):
+    if pq.snapshot:
+        return Question(pk=pq.question_id, **pq.snapshot)
+    return pq.question
+
+
 def _load_paper_bundle(paper_id: int):
     pq_list = list(PaperQuestion.objects.filter(paper_id=paper_id).order_by("sort_no", "id"))
-    qmap = {q.id: q for q in Question.objects.filter(pk__in=[p.question_id for p in pq_list])}
+    qmap = {p.question_id: paper_question(p) for p in pq_list}
     return pq_list, qmap
 
 
@@ -420,11 +435,13 @@ def submit_paper(user_id: int, paper_id: int, raw_answers: dict) -> dict:
 
 def _record_wrong_answer(user_id: int, question_id: int, now) -> None:
     """累加错题次数并刷新最后答错时间（F 表达式防并发覆盖）。"""
-    wb, _ = WrongBook.objects.get_or_create(
+    wb, created = WrongBook.objects.get_or_create(
         user_id=user_id,
         question_id=question_id,
-        defaults={"wrong_count": 0, "last_wrong_at": now},
+        defaults={"wrong_count": 1, "last_wrong_at": now},
     )
+    if created:
+        return
     WrongBook.objects.filter(pk=wb.pk).update(
         wrong_count=F("wrong_count") + 1,
         last_wrong_at=now,

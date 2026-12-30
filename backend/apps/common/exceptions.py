@@ -79,6 +79,12 @@ class NotFoundError(BusinessException):
     http_status, code = 404, BizCode.RESOURCE_NOT_FOUND
 
 
+class VersionConflictError(BusinessException):
+    """客户端依据的版本已经过期。"""
+
+    http_status, code = 409, BizCode.VERSION_CONFLICT
+
+
 class ConflictError(BusinessException):
     """用户名冲突。"""
 

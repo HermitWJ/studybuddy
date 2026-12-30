@@ -6,6 +6,8 @@ from django.core.files.storage import default_storage
 from apps.common.admin import PublicContentAdminMixin
 from apps.common.validators import safe_filename, validate_upload
 
+from apps.common.admin import StudyRecordAdmin
+
 from .models import Course, Resource, ResourceNote, ScheduleItem, VideoRecord
 
 
@@ -15,7 +17,7 @@ class ResourceAdminForm(forms.ModelForm):
     upload_file = forms.FileField(
         label="上传资料文件",
         required=False,
-        help_text="选择文件后保存会自动上传至 media/public/ 并填充存储路径、类型与大小（≤20MB，白名单格式）",
+        help_text="选择文件后保存会自动上传至 media/public/ 并填充存储路径、类型与大小（≤100MB，白名单格式）",
     )
 
     class Meta:
@@ -44,13 +46,13 @@ class ResourceAdminForm(forms.ModelForm):
 
 
 @admin.register(Course)
-class CourseAdmin(admin.ModelAdmin):
+class CourseAdmin(StudyRecordAdmin):
     list_display = ("id", "stage_id", "name", "teacher", "credit", "progress")
     search_fields = ("name", "teacher")
 
 
 @admin.register(ScheduleItem)
-class ScheduleItemAdmin(admin.ModelAdmin):
+class ScheduleItemAdmin(StudyRecordAdmin):
     list_display = ("id", "course_id", "weekday", "start_time", "end_time", "week_start", "week_end", "location")
 
 
@@ -60,7 +62,7 @@ class ResourceAdmin(PublicContentAdminMixin, admin.ModelAdmin):
     list_display = ("id", "title", "file_type", "owner_id", "category", "edu_level", "status", "created_at")
     list_filter = ("status", "edu_level", "file_type")
     search_fields = ("title", "category")
-    readonly_fields = ("owner_id",)
+    readonly_fields = ("owner", "creator")
 
     def save_model(self, request, obj, form, change):
         upload = form.cleaned_data.get("upload_file")
@@ -75,10 +77,10 @@ class ResourceAdmin(PublicContentAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(ResourceNote)
-class ResourceNoteAdmin(admin.ModelAdmin):
+class ResourceNoteAdmin(StudyRecordAdmin):
     list_display = ("id", "resource_id", "page_no", "is_key", "created_at")
 
 
 @admin.register(VideoRecord)
-class VideoRecordAdmin(admin.ModelAdmin):
+class VideoRecordAdmin(StudyRecordAdmin):
     list_display = ("id", "user_id", "stage_id", "title", "platform", "progress")

@@ -53,9 +53,10 @@ def owner_stage(user_id: int, stage_id: int) -> Stage:
     return stage
 
 
-def owner_course(user_id: int, course_id: int) -> Course:
-    """按 course -> stage.user_id 校验课程归属（无物理外键，显式校验）。"""
-    course = Course.objects.filter(pk=course_id).first()
+def owner_course(user_id: int, course_id: int, *, lock=False) -> Course:
+    """外键检查存在性，归属校验仍由应用执行。"""
+    qs = Course.objects.select_for_update() if lock else Course.objects
+    course = qs.filter(pk=course_id).first()
     if course is None:
         raise NotFoundError("课程不存在")
     if not Stage.objects.filter(pk=course.stage_id, user_id=user_id).exists():
@@ -85,22 +86,27 @@ def create_course(user_id: int, data: dict) -> Course:
 
 @transaction.atomic
 def update_course(user_id: int, course_id: int, data: dict) -> Course:
-    course = owner_course(user_id, course_id)
+    course = owner_course(user_id, course_id, lock=True)
     assert_course_writable(user_id, course)
     for field in ("name", "teacher", "credit", "color", "progress"):
         if field in data and data[field] is not None:
             setattr(course, field, data[field])
-    course.save()
+    course.save(update_fields=["name", "teacher", "credit", "color", "progress", "updated_at"])
     return course
 
 
 @transaction.atomic
 def delete_course(user_id: int, course_id: int) -> None:
     """删除课程：课表级联删除；该课资料解绑到无课状态（保留文件记录不丢）。"""
-    course = owner_course(user_id, course_id)
+    course = owner_course(user_id, course_id, lock=True)
     assert_course_writable(user_id, course)
-    ScheduleItem.objects.filter(course_id=course.id).delete()
-    Resource.objects.filter(course_id=course.id, owner_id=user_id).update(course_id=None)
+    from django.db.models import F
+    from django.utils import timezone
+
+    from apps.tasks.models import Task
+
+    Task.objects.filter(course_id=course.id).update(course_id=None, version=F("version") + 1, updated_at=timezone.now())
+    # ORM 级联删除课表，并解除资源、题目与视频的课程关联。
     course.delete()
 
 
@@ -146,8 +152,9 @@ def _check_schedule_conflict(stage_id: int, data: dict) -> None:
     weekday = int(data["weekday"])
     ws, we = int(data.get("week_start") or 1), int(data.get("week_end") or 16)
     start, end = _to_time(data["start_time"]), _to_time(data["end_time"])
+    requested = item_week_set(data.get("weeks") or "", ws, we)
     for item in ScheduleItem.objects.filter(course_id__in=course_ids, weekday=weekday):
-        overlap_week = item.week_start <= we and ws <= item.week_end
+        overlap_week = requested & item_week_set(item.weeks, item.week_start, item.week_end)
         overlap_time = _to_time(item.start_time) < end and start < _to_time(item.end_time)
         if overlap_week and overlap_time:
             name = Course.objects.filter(pk=item.course_id).values_list("name", flat=True).first() or "其他课程"
@@ -277,7 +284,7 @@ def upload_resource(user_id: int, edu_level: str, upload, data: dict) -> Resourc
     return Resource.objects.create(
         course_id=course_id,
         owner_id=user_id,
-        created_by=user_id,
+        creator_id=user_id,
         title=title,
         file_type=ext.lstrip("."),
         file_path=stored_path,
@@ -299,7 +306,7 @@ def _assert_resource_origin_writable(user_id: int, resource: Resource) -> None:
 @transaction.atomic
 def update_resource(user_id: int, pk: int, data: dict) -> Resource:
     """更新本人资料元信息；公共资料与他人资料返回 40302，归档阶段资料返回 42201。"""
-    r = Resource.objects.filter(pk=pk).first()
+    r = Resource.objects.select_for_update().filter(pk=pk).first()
     if r is None:
         raise NotFoundError("资料不存在")
     if r.owner_id is None or r.owner_id != user_id:
@@ -316,12 +323,13 @@ def update_resource(user_id: int, pk: int, data: dict) -> Resource:
             assert_course_writable(user_id, course)
             cid = int(cid)
         r.course_id = cid
-    r.save()
+    r.save(update_fields=["title", "category", "course", "updated_at"])
     return r
 
 
+@transaction.atomic
 def delete_resource(user_id: int, pk: int) -> None:
-    r = Resource.objects.filter(pk=pk).first()
+    r = Resource.objects.select_for_update().filter(pk=pk).first()
     if r is None:
         raise NotFoundError("资料不存在")
     if r.owner_id is None or r.owner_id != user_id:
@@ -329,6 +337,12 @@ def delete_resource(user_id: int, pk: int) -> None:
     _assert_resource_origin_writable(user_id, r)
     file_path = r.file_path
     r.delete()
+    transaction.on_commit(lambda: _delete_unreferenced_file(file_path))
+
+
+def _delete_unreferenced_file(file_path):
+    if Resource.objects.filter(file_path=file_path).exists():
+        return
     if file_path and not file_path.startswith("http"):
         try:
             default_storage.delete(file_path)
@@ -530,14 +544,15 @@ def create_note(user_id: int, resource: Resource, data: dict) -> ResourceNote:
     )
 
 
+@transaction.atomic
 def update_note(user_id: int, pk: int, data: dict) -> ResourceNote:
-    note = ResourceNote.objects.filter(pk=pk, user_id=user_id).first()
+    note = ResourceNote.objects.select_for_update().filter(pk=pk, user_id=user_id).first()
     if note is None:
         raise NotFoundError("批注不存在")
     for field in ("content", "color", "rects", "is_key"):
         if field in data:
             setattr(note, field, data[field])
-    note.save()
+    note.save(update_fields=["content", "color", "rects", "is_key", "updated_at"])
     return note
 
 

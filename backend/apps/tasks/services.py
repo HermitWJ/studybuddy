@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
 
-from apps.common.exceptions import DataNotOwnedError, NotFoundError, ValidationError
+from apps.common.exceptions import DataNotOwnedError, NotFoundError, ValidationError, VersionConflictError
 from apps.common.permissions import check_stage_writable, get_owned_object
 from apps.stages.models import Stage
 from apps.stages.services import get_current_stage
@@ -13,12 +13,15 @@ from .models import FocusSession, Subtask, Task
 MAX_DURATION_SKEW_MIN = 5
 
 
-def _check_course_if_given(user_id: int, course_id) -> int | None:
+def _check_course_if_given(user_id: int, course_id, stage_id: int) -> int | None:
     if not course_id:
         return None
     from apps.courses.services import owner_course
 
-    return owner_course(user_id, int(course_id)).id
+    course = owner_course(user_id, int(course_id))
+    if course.stage_id != stage_id:
+        raise ValidationError("课程与任务必须属于同一学习阶段")
+    return course.id
 
 
 def _stage_writable_by_id(stage_id: int) -> None:
@@ -28,6 +31,7 @@ def _stage_writable_by_id(stage_id: int) -> None:
 def task_to_dict(t: Task, course_name: str | None = None) -> dict:
     return {
         "id": t.id,
+        "version": t.version,
         "stage_id": t.stage_id,
         "course_id": t.course_id,
         "course_name": course_name,
@@ -76,10 +80,11 @@ def _assert_stage_owned(user_id: int, stage_id: int) -> None:
         raise DataNotOwnedError("无权访问他人阶段")
 
 
+@transaction.atomic
 def create_task(user_id: int, data: dict) -> Task:
     stage = get_current_stage(user_id)
     check_stage_writable(stage)
-    course_id = _check_course_if_given(user_id, data.get("course_id"))
+    course_id = _check_course_if_given(user_id, data.get("course_id"), stage.id)
     return Task.objects.create(
         user_id=user_id,
         stage_id=stage.id,
@@ -92,32 +97,44 @@ def create_task(user_id: int, data: dict) -> Task:
     )
 
 
-def update_task(user_id: int, task_id: int, data: dict) -> Task:
-    task = get_owned_object(Task, task_id, user_id)
+def _lock_task(user_id, task_id, version):
+    task = Task.objects.select_for_update().filter(pk=task_id, user_id=user_id).first()
+    if task is None:
+        raise NotFoundError("任务不存在") if not Task.objects.filter(pk=task_id).exists() else DataNotOwnedError()
     _stage_writable_by_id(task.stage_id)
+    if version is not None and task.version != version:
+        raise VersionConflictError("此任务已被更新，请核对最新内容", data={"current": task_to_dict(task)})
+    return task
+
+
+@transaction.atomic
+def update_task(user_id: int, task_id: int, data: dict) -> Task:
+    task = _lock_task(user_id, task_id, data.get("version"))
+    task.version += 1
     for field in ("title", "description", "priority", "due_date"):
         if field in data:
             setattr(task, field, data[field])
     if "course_id" in data:
-        task.course_id = _check_course_if_given(user_id, data["course_id"])
+        task.course_id = _check_course_if_given(user_id, data["course_id"], task.stage_id)
     task.save()
     return task
 
 
-def delete_task(user_id: int, task_id: int) -> None:
-    task = get_owned_object(Task, task_id, user_id)
-    _stage_writable_by_id(task.stage_id)
+@transaction.atomic
+def delete_task(user_id: int, task_id: int, version=None) -> None:
+    task = _lock_task(user_id, task_id, version)
     Subtask.objects.filter(task_id=task.id).delete()
     task.delete()
 
 
-def toggle_task(user_id: int, task_id: int) -> Task:
+@transaction.atomic
+def toggle_task(user_id: int, task_id: int, version=None) -> Task:
     """勾选完成 / 取消完成。"""
-    task = get_owned_object(Task, task_id, user_id)
-    _stage_writable_by_id(task.stage_id)
+    task = _lock_task(user_id, task_id, version)
     task.status = 0 if task.status else 1
     task.completed_at = timezone.now() if task.status else None
-    task.save(update_fields=["status", "completed_at", "updated_at"])
+    task.version += 1
+    task.save(update_fields=["version", "status", "completed_at", "updated_at"])
     return task
 
 
@@ -152,6 +169,8 @@ def start_focus(user_id: int, task_id: int | None = None) -> FocusSession:
     check_stage_writable(stage)
     if task_id is not None:
         task = get_owned_object(Task, task_id, user_id)
+        if task.stage_id != stage.id:
+            raise ValidationError("只能开始当前阶段的任务")
         task_id = task.id
     if FocusSession.objects.filter(user_id=user_id, status__in=["running", "paused"]).exists():
         raise ValidationError("已有进行中的专注记录，请先结束或放弃后再开始")

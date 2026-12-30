@@ -85,7 +85,7 @@ def get_visible_book(user_id: int, edu_level: str, book_id: int) -> WordBook:
 def create_book(user_id: int, data: dict) -> WordBook:
     return WordBook.objects.create(
         owner_id=user_id,
-        created_by=user_id,
+        creator_id=user_id,
         title=data["title"],
         description=data.get("description") or "",
         source="custom",
@@ -231,7 +231,7 @@ def create_public_book_with_words(admin_id: int, title: str, description: str,
     """创建已上架公共词书并写入已校验的单词行（原子落库）。"""
     with transaction.atomic():
         b = WordBook.objects.create(
-            owner_id=None, created_by=admin_id, title=title, description=description or "",
+            owner_id=None, creator_id=admin_id, title=title, description=description or "",
             source="public", edu_level="college", status=STATUS_PUBLISHED,
         )
         created, skipped = import_words_into_book(b.id, parsed_rows)

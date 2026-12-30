@@ -7,6 +7,8 @@ from apps.common.exceptions import BusinessException
 from apps.common.visibility import STATUS_PUBLISHED
 
 from . import services
+from apps.common.admin import StudyRecordAdmin
+
 from .models import ReviewLog, UserWord, Word, WordBook
 
 
@@ -38,7 +40,7 @@ class WordBookAdmin(PublicContentAdminMixin, admin.ModelAdmin):
     list_display = ("id", "title", "source", "owner_id", "edu_level", "status", "created_at")
     list_filter = ("status", "source", "edu_level")
     search_fields = ("title",)
-    readonly_fields = ("owner_id",)
+    readonly_fields = ("owner", "creator")
 
     def get_changeform_initial_data(self, request):
         initial = super().get_changeform_initial_data(request)
@@ -57,16 +59,24 @@ class WordBookAdmin(PublicContentAdminMixin, admin.ModelAdmin):
 
 @admin.register(Word)
 class WordAdmin(admin.ModelAdmin):
+    def get_queryset(self, request):
+        return super().get_queryset(request).filter(book__owner__isnull=True)
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "book":
+            kwargs["queryset"] = WordBook.objects.filter(owner__isnull=True)
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
     list_display = ("id", "book_id", "spelling", "meaning")
     search_fields = ("spelling",)
 
 
 @admin.register(UserWord)
-class UserWordAdmin(admin.ModelAdmin):
+class UserWordAdmin(StudyRecordAdmin):
     list_display = ("id", "user_id", "word_id", "mastery", "review_count")
     list_filter = ("mastery",)
 
 
 @admin.register(ReviewLog)
-class ReviewLogAdmin(admin.ModelAdmin):
+class ReviewLogAdmin(StudyRecordAdmin):
     list_display = ("id", "user_word_id", "user_id", "result", "mode", "reviewed_at")

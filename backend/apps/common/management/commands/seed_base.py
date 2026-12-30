@@ -105,7 +105,7 @@ class Command(BaseCommand):
             if book is None:
                 book = WordBook.objects.create(
                     owner_id=None,
-                    created_by=admin_id,
+                    creator_id=admin_id,
                     title=title,
                     description=desc,
                     source="builtin",
@@ -125,7 +125,7 @@ class Command(BaseCommand):
                 owner_id=None,
                 stem=q["stem"],
                 defaults={
-                    "created_by": admin_id,
+                    "creator_id": admin_id,
                     "edu_level": "college",
                     "status": 1,
                     "qtype": q["qtype"],
@@ -154,7 +154,7 @@ class Command(BaseCommand):
         if obj is None:
             Resource.objects.create(
                 owner_id=None,
-                created_by=admin_id,
+                creator_id=admin_id,
                 course_id=None,
                 category="四级资料",
                 edu_level="college",

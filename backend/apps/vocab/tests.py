@@ -152,7 +152,7 @@ class ReviewWordConcurrencyTests(TransactionTestCase):
         u = make_user("vw_conc_user")
         make_stage(u)
         book = WordBook.objects.create(
-            owner_id=None, created_by=1, title="公共书", source="public",
+            owner_id=None, creator_id=u.pk, title="公共书", source="public",
             edu_level="college", status=1,
         )
         w = Word.objects.create(book_id=book.id, spelling="apple", meaning="苹果")
@@ -196,7 +196,7 @@ class VocabPhase2Tests(APITestCase):
 
     def test_公共词书跨学段可见可学但不可改删(self):
         book = WordBook.objects.create(
-            owner_id=None, created_by=self.admin.id, title="大学公共词书", source="public",
+            owner_id=None, creator_id=self.admin.id, title="大学公共词书", source="public",
             edu_level="college", status=1,
         )
         w = Word.objects.create(book_id=book.id, spelling="abandon", meaning="放弃")
@@ -214,7 +214,7 @@ class VocabPhase2Tests(APITestCase):
 
     def test_下架公共词书全学段不可见(self):
         book = WordBook.objects.create(
-            owner_id=None, created_by=self.admin.id, title="草稿词书", source="public",
+            owner_id=None, creator_id=self.admin.id, title="草稿词书", source="public",
             edu_level="college", status=0,
         )
         r = self.client.get(f"/api/v1/word-books/{book.id}/words")

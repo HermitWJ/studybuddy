@@ -5,8 +5,12 @@ from django.db import models
 class AiCallLog(models.Model):
     """ai_call_log：只追加，不存完整 prompt 正文。"""
 
-    user_id = models.BigIntegerField()
-    stage_id = models.BigIntegerField(null=True, blank=True)
+    user = models.ForeignKey(
+        "users.User", on_delete=models.PROTECT, related_name="+", db_column="user_id", db_index=False,
+    )
+    stage = models.ForeignKey(
+        "stages.Stage", on_delete=models.PROTECT, related_name="+", db_column="stage_id", null=True, blank=True, db_index=False,
+    )
     biz_type = models.CharField(
         "业务类型",
         max_length=16,
@@ -25,7 +29,7 @@ class AiCallLog(models.Model):
     status = models.CharField(
         "状态",
         max_length=16,
-        choices=[("success", "成功"), ("timeout", "超时"), ("error", "错误"), ("limited", "超限")],
+        choices=[("pending", "调用中"), ("success", "成功"), ("timeout", "超时"), ("error", "错误"), ("limited", "超限")],
     )
     error_code = models.CharField("业务码", max_length=32, null=True, blank=True)
     request_id = models.CharField("请求 ID", max_length=64, default="", blank=True)
@@ -36,16 +40,19 @@ class AiCallLog(models.Model):
         verbose_name = "AI 调用日志"
         verbose_name_plural = "AI 调用日志"
         indexes = [
-            models.Index(fields=["user_id", "biz_type", "status", "created_at"], name="idx_user_biz_status_time"),
+            models.Index(fields=["user", "status", "created_at"], name="idx_ai_quota"),
+            models.Index(fields=["user", "biz_type", "status", "created_at"], name="idx_user_biz_status_time"),
             models.Index(fields=["request_id"], name="idx_ai_request_id"),
-            models.Index(fields=["stage_id", "created_at"], name="idx_stage_time"),
+            models.Index(fields=["stage", "created_at"], name="idx_stage_time"),
         ]
 
 
 class UserAiConfig(models.Model):
     """user_ai_config 用户 AI 密钥配置（BYOK）：1 人 1 条；api_key_cipher 为空串表示默认未接入。"""
 
-    user_id = models.BigIntegerField()
+    user = models.ForeignKey(
+        "users.User", on_delete=models.PROTECT, related_name="+", db_column="user_id", db_index=False,
+    )
     provider = models.CharField("供应商", max_length=32, default="deepseek")
     model = models.CharField("模型", max_length=64, default="deepseek-chat")
     api_key_cipher = models.TextField("密钥密文", blank=True, default="")
@@ -66,7 +73,7 @@ class UserAiConfig(models.Model):
         verbose_name = "用户 AI 配置"
         verbose_name_plural = "用户 AI 配置"
         constraints = [
-            models.UniqueConstraint(fields=["user_id"], name="uk_ai_cfg_user"),
+            models.UniqueConstraint(fields=["user"], name="uk_ai_cfg_user"),
         ]
 
     def __str__(self) -> str:

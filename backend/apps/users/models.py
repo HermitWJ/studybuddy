@@ -85,7 +85,9 @@ class User(AbstractBaseUser):
 class UserSetting(models.Model):
     """user_setting 用户设置表：与 users 1:1。"""
 
-    user_id = models.BigIntegerField(unique=True)
+    user = models.OneToOneField(
+        "users.User", on_delete=models.PROTECT, related_name="+", db_column="user_id",
+    )
     weekly_goal_min = models.PositiveIntegerField("每周目标分钟", default=600)
     remind_time = models.TimeField("每日提醒时间", null=True, blank=True)
     notify_enabled = models.BooleanField("开启浏览器提醒", default=False)
