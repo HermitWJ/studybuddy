@@ -15,6 +15,12 @@ const routes = [
   component,
   meta: { public: ['/login', '/register'].includes(path) },
 }))
+routes.push({
+  path: '/manage',
+  name: '管理中心',
+  component: () => import('../manage/Console.vue'),
+  meta: { management: true },
+})
 routes.push({ path: '/:pathMatch(.*)*', redirect: '/' })
 const router = createRouter({
   history: createWebHistory(),

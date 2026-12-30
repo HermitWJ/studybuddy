@@ -101,9 +101,6 @@ async function review(s) {
             >
           </div>
         </div>
-        <a v-if="app.user.role === 'admin'" class="link" href="/admin/" target="_blank" rel="noopener"
-          >管理公共内容</a
-        >
       </section>
       <section class="glass stack">
         <div class="spread">
