@@ -1,8 +1,19 @@
 <script setup>
+import { ref } from 'vue'
+import Modal from './Modal.vue'
+import { focusLength, maxMinutes } from '@/utils/focus'
 import { Timer, Play, Pause, Square } from 'lucide-vue-next'
 import { useAppStore } from '@/stores/app'
 import { confirmAction } from '@/api/request'
 const app = useAppStore()
+const editing = ref(false)
+const duration = ref(25)
+function setMinutes(value) {
+  if (app.busy || app.session) return
+  if (!focusLength(value, 0)) throw new Error('请输入 1 至 180 的整数')
+  app.minutes = Number(value)
+  localStorage.setItem('sp_minutes_' + app.user.id, String(value))
+}
 async function abandon() {
   if (await confirmAction('放弃后本次学习时长将不计入统计。', '放弃')) await app.focus('abandon')
 }
@@ -16,10 +27,13 @@ async function abandon() {
           v-for="n in [15, 25, 45]"
           :key="n"
           :class="{ active: app.minutes === n }"
-          @click="app.minutes = n"
+          :disabled="app.busy"
+          @click="setMinutes(n)"
         >
           {{ n }} 分
         </button>
+        <button :class="{ active: ![15,25,45].includes(app.minutes) }" :disabled="app.busy"
+          @click="duration = app.minutes; editing = true">自定</button>
       </div>
       <span v-else>{{ app.paused ? '已暂停' : app.left ? '专注中' : '时间到' }}</span>
     </div>
@@ -51,4 +65,8 @@ async function abandon() {
       <button class="primary" :disabled="app.busy" @click="app.focus('finish')"><Square />结束</button>
     </div>
   </section>
+  <Modal v-if="editing" title="自定义专注时长" submit="确定" :save="() => setMinutes(duration)" @close="editing=false">
+    <label>专注时长（分钟）<input type="number" min="1" :max="maxMinutes" step="1" v-model.number="duration" required /></label>
+    <small>1–{{ maxMinutes }} 分钟，在这台电脑上记住上次选择。</small>
+  </Modal>
 </template>
