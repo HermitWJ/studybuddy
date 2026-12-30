@@ -23,6 +23,8 @@ def auth_client(user: User) -> APIClient:
 
 
 def make_stage(user: User, name: str = "大一上", grade: str = "大一", semester: str = "上学期", current: bool = True) -> Stage:
+    if current:
+        Stage.objects.filter(user_id=user.id, is_current=True).update(is_current=False)
     stage = Stage.objects.create(
         user_id=user.id,
         grade=grade,
@@ -32,6 +34,4 @@ def make_stage(user: User, name: str = "大一上", grade: str = "大一", semes
         status="active",
         is_current=current,
     )
-    if current:
-        Stage.objects.filter(user_id=user.id, is_current=True).exclude(pk=stage.pk).update(is_current=False)
     return stage

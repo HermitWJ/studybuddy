@@ -152,10 +152,13 @@ class StageCheckinTests(APITestCase):
     def test_连续打卡天数跨天连续计算(self):
         today = timezone.localdate()
         # 构造前天、昨天、今天连续 3 天，以及 10 天前孤立的 1 天
+        from apps.common.test_utils import make_stage
+
+        stage = make_stage(self.user)
         for delta in (0, 1, 2, 10):
             CheckIn.objects.create(
                 user_id=self.user.id,
-                stage_id=1,
+                stage_id=stage.pk,
                 checkin_date=today - timedelta(days=delta),
             )
         from apps.stages.services import check_in_streak

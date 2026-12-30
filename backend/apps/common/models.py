@@ -5,7 +5,9 @@ from django.db import models
 class SysLog(models.Model):
     """sys_log 操作审计表：只追加不修改。"""
 
-    user_id = models.BigIntegerField(null=True, blank=True)
+    user = models.ForeignKey(
+        "users.User", on_delete=models.PROTECT, related_name="+", db_column="user_id", null=True, blank=True, db_index=False,
+    )
     action = models.CharField("操作类型", max_length=64)
     target_type = models.CharField("目标类型", max_length=64, default="", blank=True)
     target_id = models.BigIntegerField(null=True, blank=True)
@@ -20,7 +22,7 @@ class SysLog(models.Model):
         verbose_name_plural = "操作日志"
         indexes = [
             models.Index(fields=["request_id"], name="idx_syslog_request_id"),
-            models.Index(fields=["user_id", "created_at"], name="idx_syslog_user_time"),
+            models.Index(fields=["user", "created_at"], name="idx_syslog_user_time"),
             models.Index(fields=["action", "created_at"], name="idx_syslog_action_time"),
             models.Index(fields=["action", "ip", "created_at"], name="idx_syslog_action_ip_time"),
         ]
@@ -48,3 +50,24 @@ class SysLog(models.Model):
             request_id=(getattr(request, "request_id", "") or "")[:64],
             detail=detail or None,
         )
+
+
+class LabSample(models.Model):
+    """只存管理员实验生成的样本。每轮随机编号，结束时清理。"""
+
+    run = models.CharField(max_length=32)
+    seq = models.PositiveIntegerField()
+    bucket = models.PositiveIntegerField(default=0)
+    answer = models.CharField(max_length=8, default="A")
+    version = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "lab_sample"
+        constraints = [
+            models.UniqueConstraint(fields=["run", "seq"], name="uk_sample_run_seq"),
+            models.CheckConstraint(condition=models.Q(version__gte=1), name="ck_sample_version"),
+        ]
+        indexes = [
+            models.Index(fields=["run", "bucket", "seq"], name="idx_sample_range"),
+        ]

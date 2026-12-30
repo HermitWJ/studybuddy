@@ -11,6 +11,7 @@ OPTION_KEY_RE = re.compile(r"^[A-Z]$")
 class QuestionSerializer(serializers.ModelSerializer):
     """题目创建/修改校验。"""
 
+    course_id = serializers.IntegerField(min_value=1, allow_null=True, required=False)
     stem = serializers.CharField(min_length=1)
     answer = serializers.CharField(min_length=1)
 

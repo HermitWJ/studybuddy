@@ -6,9 +6,15 @@ from django.utils import timezone
 class Question(models.Model):
     """question 题目：owner_id=NULL 表示公共题库。"""
 
-    owner_id = models.BigIntegerField(null=True, blank=True)
-    created_by = models.BigIntegerField(null=True, blank=True)
-    course_id = models.BigIntegerField(null=True, blank=True)
+    owner = models.ForeignKey(
+        "users.User", on_delete=models.PROTECT, related_name="+", db_column="owner_id", null=True, blank=True, db_index=False,
+    )
+    creator = models.ForeignKey(
+        "users.User", on_delete=models.PROTECT, related_name="+", db_column="created_by", null=True, blank=True,
+    )
+    course = models.ForeignKey(
+        "courses.Course", on_delete=models.SET_NULL, related_name="+", db_column="course_id", null=True, blank=True, db_index=False,
+    )
     chapter = models.CharField("章节", max_length=64, blank=True, default="")
     qtype = models.CharField(
         "题型",
@@ -40,13 +46,17 @@ class Question(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(status__in=[0, 1, 2]), name="ck_question_status"),
+            models.CheckConstraint(condition=models.Q(qtype__in=["single", "multiple", "judge", "blank", "essay"]), name="ck_question_type"),
+        ]
         db_table = "question"
         verbose_name = "题目"
         verbose_name_plural = "题目"
         indexes = [
-            models.Index(fields=["course_id", "chapter", "difficulty"], name="idx_course_chapter"),
-            models.Index(fields=["course_id", "qtype"], name="idx_course_type"),
-            models.Index(fields=["owner_id", "status", "edu_level"], name="idx_q_owner_status"),
+            models.Index(fields=["course", "chapter", "difficulty"], name="idx_course_chapter"),
+            models.Index(fields=["course", "qtype"], name="idx_course_type"),
+            models.Index(fields=["owner", "status", "edu_level"], name="idx_q_owner_status"),
         ]
 
     def __str__(self) -> str:
@@ -56,8 +66,12 @@ class Question(models.Model):
 class Paper(models.Model):
     """paper 试卷。"""
 
-    user_id = models.BigIntegerField()
-    stage_id = models.BigIntegerField()
+    user = models.ForeignKey(
+        "users.User", on_delete=models.PROTECT, related_name="+", db_column="user_id", db_index=False,
+    )
+    stage = models.ForeignKey(
+        "stages.Stage", on_delete=models.PROTECT, related_name="+", db_column="stage_id", db_index=False,
+    )
     title = models.CharField("试卷名", max_length=150)
     total_score = models.PositiveIntegerField("总分", default=100)
     score = models.PositiveIntegerField("得分", null=True, blank=True)
@@ -72,39 +86,55 @@ class Paper(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(score__lte=models.F("total_score"), total_score__gt=0), name="ck_paper_range"),
+            models.CheckConstraint(condition=models.Q(status__in=["draft", "submitted"]), name="ck_paper_status"),
+        ]
         db_table = "paper"
         verbose_name = "试卷"
         verbose_name_plural = "试卷"
         indexes = [
-            models.Index(fields=["user_id", "stage_id", "status"], name="idx_user_stage_status"),
-            models.Index(fields=["user_id", "created_at"], name="idx_user_created"),
+            models.Index(fields=["user", "stage", "status"], name="idx_user_stage_status"),
+            models.Index(fields=["user", "created_at"], name="idx_user_created"),
         ]
 
 
 class PaperQuestion(models.Model):
     """paper_question 卷题 M:N。"""
 
-    paper_id = models.BigIntegerField()
-    question_id = models.BigIntegerField()
+    paper = models.ForeignKey(
+        "exams.Paper", on_delete=models.PROTECT, related_name="+", db_column="paper_id", db_index=False,
+    )
+    question = models.ForeignKey(
+        "exams.Question", on_delete=models.PROTECT, related_name="+", db_column="question_id",
+    )
     score = models.PositiveIntegerField("分值", default=10)
     sort_no = models.PositiveIntegerField("顺序", default=0)
+
+    snapshot = models.JSONField("组卷时题目快照", default=dict)
 
     class Meta:
         db_table = "paper_question"
         verbose_name = "试卷题目"
         verbose_name_plural = "试卷题目"
         constraints = [
-            models.UniqueConstraint(fields=["paper_id", "question_id"], name="uk_paper_question"),
+            models.UniqueConstraint(fields=["paper", "question"], name="uk_paper_question"),
         ]
-        indexes = [models.Index(fields=["paper_id", "sort_no"], name="idx_paper_no")]
+        indexes = [models.Index(fields=["paper", "sort_no"], name="idx_paper_no")]
 
 
 class AnswerRecord(models.Model):
     """answer_record 作答记录。"""
 
-    paper_id = models.BigIntegerField()
-    question_id = models.BigIntegerField()
-    user_id = models.BigIntegerField()
+    paper = models.ForeignKey(
+        "exams.Paper", on_delete=models.PROTECT, related_name="+", db_column="paper_id", db_index=False,
+    )
+    question = models.ForeignKey(
+        "exams.Question", on_delete=models.PROTECT, related_name="+", db_column="question_id",
+    )
+    user = models.ForeignKey(
+        "users.User", on_delete=models.PROTECT, related_name="+", db_column="user_id", db_index=False,
+    )
     user_answer = models.TextField("用户作答", blank=True, null=True)
     is_correct = models.BooleanField("是否正确", null=True, blank=True)
     score_got = models.PositiveIntegerField("得分", default=0)
@@ -117,16 +147,20 @@ class AnswerRecord(models.Model):
         verbose_name = "作答记录"
         verbose_name_plural = "作答记录"
         constraints = [
-            models.UniqueConstraint(fields=["paper_id", "question_id"], name="uk_paper_question_answer"),
+            models.UniqueConstraint(fields=["paper", "question"], name="uk_paper_question_answer"),
         ]
-        indexes = [models.Index(fields=["user_id", "answered_at"], name="idx_ar_user_time")]
+        indexes = [models.Index(fields=["user", "answered_at"], name="idx_ar_user_time")]
 
 
 class WrongBook(models.Model):
     """wrong_book 错题本。"""
 
-    user_id = models.BigIntegerField()
-    question_id = models.BigIntegerField()
+    user = models.ForeignKey(
+        "users.User", on_delete=models.PROTECT, related_name="+", db_column="user_id", db_index=False,
+    )
+    question = models.ForeignKey(
+        "exams.Question", on_delete=models.PROTECT, related_name="+", db_column="question_id",
+    )
     wrong_count = models.PositiveIntegerField("错误次数", default=1)
     last_wrong_at = models.DateTimeField("最后答错时间", default=timezone.now)
     is_mastered = models.BooleanField("已掌握", default=False)
@@ -138,15 +172,19 @@ class WrongBook(models.Model):
         verbose_name = "错题本"
         verbose_name_plural = "错题本"
         constraints = [
-            models.UniqueConstraint(fields=["user_id", "question_id"], name="uk_user_question"),
+            models.CheckConstraint(condition=models.Q(wrong_count__gt=0), name="ck_wrong_positive"),
+
+            models.UniqueConstraint(fields=["user", "question"], name="uk_user_question"),
         ]
-        indexes = [models.Index(fields=["user_id", "wrong_count"], name="idx_user_count")]
+        indexes = [models.Index(fields=["user", "wrong_count"], name="idx_user_count")]
 
 
 class WrongCollection(models.Model):
     """wrong_collection 用户自建错题本册（与自动错题池 WrongBook 独立共存）。"""
 
-    user_id = models.BigIntegerField()
+    user = models.ForeignKey(
+        "users.User", on_delete=models.PROTECT, related_name="+", db_column="user_id", db_index=False,
+    )
     title = models.CharField("错题本名称", max_length=64)
     description = models.CharField("简介", max_length=255, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -157,9 +195,9 @@ class WrongCollection(models.Model):
         verbose_name = "错题本册"
         verbose_name_plural = "错题本册"
         constraints = [
-            models.UniqueConstraint(fields=["user_id", "title"], name="uk_wc_user_title"),
+            models.UniqueConstraint(fields=["user", "title"], name="uk_wc_user_title"),
         ]
-        indexes = [models.Index(fields=["user_id", "created_at"], name="idx_wc_user_time")]
+        indexes = [models.Index(fields=["user", "created_at"], name="idx_wc_user_time")]
 
     def __str__(self) -> str:
         return self.title
@@ -168,9 +206,15 @@ class WrongCollection(models.Model):
 class WrongCollectionItem(models.Model):
     """wrong_collection_item 册内题目关联（支持同一题进多本册）。"""
 
-    collection_id = models.BigIntegerField()
-    user_id = models.BigIntegerField()
-    question_id = models.BigIntegerField()
+    collection = models.ForeignKey(
+        "exams.WrongCollection", on_delete=models.CASCADE, related_name="+", db_column="collection_id", db_index=False,
+    )
+    user = models.ForeignKey(
+        "users.User", on_delete=models.PROTECT, related_name="+", db_column="user_id", db_index=False,
+    )
+    question = models.ForeignKey(
+        "exams.Question", on_delete=models.PROTECT, related_name="+", db_column="question_id",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -178,6 +222,6 @@ class WrongCollectionItem(models.Model):
         verbose_name = "错题本册题目"
         verbose_name_plural = "错题本册题目"
         constraints = [
-            models.UniqueConstraint(fields=["collection_id", "question_id"], name="uk_wci_coll_q"),
+            models.UniqueConstraint(fields=["collection", "question"], name="uk_wci_coll_q"),
         ]
-        indexes = [models.Index(fields=["user_id", "question_id"], name="idx_wci_user_q")]
+        indexes = [models.Index(fields=["user", "question"], name="idx_wci_user_q")]

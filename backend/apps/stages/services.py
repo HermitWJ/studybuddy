@@ -58,6 +58,9 @@ def create_stage(user_id: int, data: dict) -> Stage:
     is_first = not Stage.objects.filter(user_id=user_id).exists()
     try:
         with transaction.atomic():
+            make_current = is_first or bool(data.get("is_current", False))
+            if make_current:
+                Stage.objects.filter(user_id=user_id, is_current=True).update(is_current=False)
             stage = Stage.objects.create(
                 user_id=user_id,
                 grade=grade,
@@ -68,10 +71,8 @@ def create_stage(user_id: int, data: dict) -> Stage:
                 start_date=data.get("start_date"),
                 end_date=data.get("end_date"),
                 status="active",
-                is_current=is_first or bool(data.get("is_current", False)),
+                is_current=make_current,
             )
-            if stage.is_current:
-                Stage.objects.filter(user_id=user_id, is_current=True).exclude(pk=stage.pk).update(is_current=False)
     except IntegrityError as exc:
         raise StageDuplicateError("该年级 + 学期阶段已存在") from exc
     return stage

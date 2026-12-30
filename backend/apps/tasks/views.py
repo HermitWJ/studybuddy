@@ -14,6 +14,7 @@ from .serializers import (
     FocusStartSerializer,
     TaskQuerySerializer,
     TaskSerializer,
+    TaskVersionSerializer,
 )
 
 
@@ -41,17 +42,18 @@ def task_detail(request: Request, pk: int):
         ser.is_valid(raise_exception=True)
         t = services.update_task(request.user.id, pk, ser.validated_data)
         return ok(services.task_to_dict(t), request=request)
-    services.delete_task(request.user.id, pk)
+    services.delete_task(request.user.id, pk, **_valid_query(TaskVersionSerializer, request.query_params))
     return ok(None, request=request)
 
 
 @api_view(["PATCH"])
 def toggle(request: Request, pk: int):
-    t = services.toggle_task(request.user.id, pk)
+    t = services.toggle_task(request.user.id, pk, **_valid_query(TaskVersionSerializer, request.data))
     return ok(
         {
             "id": t.id,
             "status": t.status,
+            "version": t.version,
             "completed_at": t.completed_at.isoformat() if t.completed_at else None,
         },
         request=request,

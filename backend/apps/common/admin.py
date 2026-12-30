@@ -1,8 +1,22 @@
 """公共审计模型 Admin 注册与公共内容上下架动作 Mixin。"""
 from django.contrib import admin
 from django.db import transaction
+from django.utils import timezone
 
 from .models import SysLog
+
+
+class StudyRecordAdmin(admin.ModelAdmin):
+    """个人业务记录只能通过校验归属和版本的服务修改。"""
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 class PublicContentAdminMixin:
@@ -10,9 +24,15 @@ class PublicContentAdminMixin:
 
     actions = ["publish_selected", "offline_selected", "draft_selected"]
 
+    def get_queryset(self, request):
+        return super().get_queryset(request).filter(owner__isnull=True)
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
     def get_changeform_initial_data(self, request):
         initial = super().get_changeform_initial_data(request)
-        initial.setdefault("owner_id", None)
+        initial.setdefault("owner", None)
         initial.setdefault("status", 0)
         return initial
 
@@ -35,8 +55,8 @@ class PublicContentAdminMixin:
 
     def save_model(self, request, obj, form, change):
         is_new = not change or obj.pk is None
-        if obj.owner_id is None and obj.created_by is None:
-            obj.created_by = request.user.id
+        if obj.owner_id is None and obj.creator_id is None:
+            obj.creator_id = request.user.id
         super().save_model(request, obj, form, change)
         # Django Admin changeform 外层已有事务包裹，审计与内容保存同生共死
         if is_new and obj.owner_id is None:
@@ -46,10 +66,10 @@ class PublicContentAdminMixin:
     def _change_public_status(self, request, queryset, status_val: int, action: str, verb: str):
         # 仅允许操作公共内容（owner_id IS NULL），避免误改个人资料/自建内容；状态与日志同事务
         public_qs = queryset.filter(owner_id__isnull=True)
-        ids = list(public_qs.values_list("id", flat=True))
         label = queryset.model._meta.db_table
         with transaction.atomic():
-            public_qs.update(status=status_val)
+            ids = list(public_qs.select_for_update().order_by("pk").values_list("id", flat=True))
+            public_qs.filter(pk__in=ids).update(status=status_val, updated_at=timezone.now())
             self._write_admin_logs(request, action, label, ids, {"status": status_val})
         skipped = queryset.count() - len(ids)
         msg = f"已{verb} {len(ids)} 条公共记录"

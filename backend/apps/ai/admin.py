@@ -13,6 +13,9 @@ class AiCallLogAdmin(admin.ModelAdmin):
         "completion_tokens", "latency_ms", "status", "error_code", "request_id", "created_at",
     )
 
+    def has_delete_permission(self, request, obj=None):
+        return False
+
     def has_add_permission(self, request):
         return False
 

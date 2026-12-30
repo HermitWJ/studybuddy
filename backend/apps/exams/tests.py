@@ -17,7 +17,7 @@ class ExamTests(APITestCase):
         for i in range(10):
             self.questions.append(
                 Question.objects.create(
-                    owner_id=None, created_by=1, status=1, edu_level="college",
+                    owner_id=None, creator_id=self.user.pk, status=1, edu_level="college",
                     qtype="single", stem=f"单选题{i}", options={"A": "对", "B": "错"},
                     answer="A", analysis="解析", difficulty="easy",
                 )
@@ -139,7 +139,7 @@ class ExamTests(APITestCase):
 
     def test_越权查看或提交他人试卷40302及多选填空判分规则(self):
         other = make_user("exam_other")
-        p_other = Paper.objects.create(user_id=other.id, stage_id=self.stage.id, title="他人卷")
+        p_other = Paper.objects.create(user_id=other.id, stage_id=make_stage(other).pk, title="他人卷")
         self.assertEqual(self.client.get(f"/api/v1/papers/{p_other.id}").json()["code"], 40302)
         self.assertEqual(
             self.client.post(f"/api/v1/papers/{p_other.id}/submit", {"answers": {}}, format="json").json()["code"],
@@ -253,7 +253,7 @@ class ReviewRegressionExamsTests(APITestCase):
         self.client = auth_client(self.user)
         self.stage = make_stage(self.user)
         self.q = Question.objects.create(
-            owner_id=self.user.id, created_by=self.user.id, status=1, edu_level="college",
+            owner_id=self.user.id, creator_id=self.user.id, status=1, edu_level="college",
             qtype="multiple", stem="多选", options={"A": "1", "B": "2", "C": "3"},
             answer="A,B,C", difficulty="easy",
         )
@@ -288,7 +288,7 @@ class ReviewRegressionExamsTests(APITestCase):
     def test_多次部分暂存与空暂存的已答未答计数准确(self):
         qs = [
             Question.objects.create(
-                owner_id=self.user.id, created_by=self.user.id, status=1, edu_level="college",
+                owner_id=self.user.id, creator_id=self.user.id, status=1, edu_level="college",
                 qtype="single", stem=f"题{i}", options={"A": "对", "B": "错"},
                 answer="A", difficulty="easy",
             )

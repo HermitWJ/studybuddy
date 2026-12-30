@@ -11,6 +11,7 @@ COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 class CourseSerializer(serializers.ModelSerializer):
     """课程入参/出参。"""
 
+    stage_id = serializers.IntegerField(min_value=1)
     credit = serializers.DecimalField(max_digits=3, decimal_places=1, coerce_to_string=False, required=False)
     teacher = serializers.CharField(max_length=64, allow_blank=True, required=False)
     color = serializers.CharField(max_length=16, required=False)
@@ -35,6 +36,7 @@ class CourseSerializer(serializers.ModelSerializer):
 class ScheduleSerializer(serializers.ModelSerializer):
     """课表条目入参校验。"""
 
+    course_id = serializers.IntegerField(min_value=1)
     weekday = serializers.IntegerField(min_value=1, max_value=7)
     week_start = serializers.IntegerField(min_value=1, max_value=60, required=False, default=1)
     week_end = serializers.IntegerField(min_value=1, max_value=60, required=False, default=16)
