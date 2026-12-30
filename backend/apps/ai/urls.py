@@ -2,8 +2,10 @@
 from django.urls import path
 
 from . import views
+from .knowledge import knowledge_map
 
 urlpatterns = [
+    path("api/v1/ai/knowledge-map", knowledge_map, name="knowledge-map"),
     path("api/v1/ai/config", views.ai_config, name="ai-config"),
     path("api/v1/ai/config/test", views.ai_config_test, name="ai-config-test"),
     path("api/v1/ai/explain", views.ai_explain, name="ai-explain"),

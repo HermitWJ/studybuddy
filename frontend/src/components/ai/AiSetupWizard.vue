@@ -186,7 +186,7 @@ async function removeKey() {
       <div v-if="step === 0" class="stack wiz-pane">
         <ul class="wiz-notes">
           <li>AI 助手使用 <b>你自己账号的 API Key</b>，模型调用额度与账单归你所有；平台不提供公共 Key 池。</li>
-          <li>发送给模型的内容仅限当前课件页片段或题目文字与对话记录，不包含账号、密码等个人信息。</li>
+          <li>讲解和出题会向所选模型发送课件文字、题目或对话内容。知识图谱会使用所选多页文本及补充内容，请勿提交敏感资料。</li>
           <li>Key 通过 Fernet 加密保存在本系统，接口只回显掩码，可随时停用或删除。</li>
           <li><b>想免费用？</b>下一步为你准备了两条正规免费渠道：智谱 GLM Flash 长期免费模型、DeepSeek 官方新户体验赠额。</li>
         </ul>

@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { X, ChevronLeft, ChevronRight, Download } from 'lucide-vue-next'
 import { api, mediaUrl } from '@/api/request'
+import KnowledgeMap from './ai/KnowledgeMap.vue'
 import AiExplainPanel from '@/components/ai/AiExplainPanel.vue'
 import AiQaPanel from '@/components/ai/AiQaPanel.vue'
 
@@ -24,6 +25,7 @@ const pendingPos = ref(null)
 const newNoteText = ref('')
 const editId = ref(null)
 const editText = ref('')
+const graphOpen = ref(false)
 const aiPanel = ref() // { kind: 'explain'|'knowledge' }
 const qaPanel = ref() // { contextText }
 const pdfBlobUrl = ref('')
@@ -89,6 +91,7 @@ function goPage(delta) {
   const next = pageNo.value + delta
   if (next < 1 || next > pageCount.value) return
   pageNo.value = next
+  dialogEl.value?.querySelector('.viewer-scroll')?.scrollTo(0, 0)
   pendingPos.value = null
 }
 
@@ -322,7 +325,10 @@ function closeReader() {
             AI 讲解
           </button>
           <button type="button" class="soft" :disabled="!pagesData" @click="aiPanel = { kind: 'knowledge' }">
-            知识点总结
+            单页总结
+          </button>
+          <button type="button" class="primary" :disabled="!pagesData" @click="graphOpen = true">
+            知识图谱
           </button>
           <button type="button" class="soft" :disabled="!pagesData" @click="openQa">AI 答疑</button>
         </div>
@@ -434,6 +440,9 @@ function closeReader() {
         </div>
       </div>
 
+      <KnowledgeMap v-if="pagesData" :open="graphOpen" :resource="resource" :page="pageNo"
+        :count="pageCount" :save-note="saveExplainNote" @close="graphOpen = false"
+        @locate="n => { graphOpen = false; goPage(n - pageNo) }" />
       <AiExplainPanel
         v-if="aiPanel"
         :resource="resource"

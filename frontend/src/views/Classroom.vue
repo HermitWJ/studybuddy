@@ -147,7 +147,7 @@ function editFile(r = {}) {
 async function saveFile() {
   const { id, ...data } = resource.value
   if (id) await api.patch('/resources/' + id, data)
-  else await api.post('/resources', uploadData(file.value, data))
+  else await api.post('/resources', uploadData(file.value, data, 100), { timeout: 180000 })
   resource.value = null
   scope.value = 'mine'
   filter.value = ''
@@ -373,7 +373,7 @@ async function openFile(r) {
       @close="resource = null"
     >
       <label v-if="!resource.id"
-        >文件（最大 20 MB）<input
+        >文件（最大 100 MB）<input
           type="file"
           required
           accept=".pdf,.doc,.docx,.ppt,.pptx,.xlsx,.txt,.png,.jpg,.jpeg,.gif,.json"
