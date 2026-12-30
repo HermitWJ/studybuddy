@@ -41,7 +41,12 @@ export const useAppStore = defineStore('app', () => {
     failed.value = false
     ready.value = false
     try {
-      const [profile, list] = await Promise.all([api.get('/users/me'), api.get('/stages')])
+      const profile = await api.get('/users/me')
+      if (profile.user.role === 'admin') {
+        window.location.replace('/manage')
+        return
+      }
+      const list = await api.get('/stages')
       user.value = profile.user
       setting.value = profile.setting
       stages.value = list

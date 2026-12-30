@@ -7,6 +7,16 @@ const token = () => localStorage.getItem('sp_token')
 const refreshKey = () => localStorage.getItem('sp_refresh')
 let renewing
 
+// 健康探针位于 /api 下，独立于 v1 身份认证与错误重试。
+export async function readHealth() {
+  const response = await axios.get(root + '/health', {
+    timeout: 8000,
+    validateStatus: status => status === 200 || status === 503,
+  })
+  const data = response.data?.data
+  return typeof data?.db === 'boolean' && typeof data.media_writable === 'boolean' ? data : null
+}
+
 export function signOut(expired = false) {
   localStorage.removeItem('sp_token')
   localStorage.removeItem('sp_refresh')
@@ -94,8 +104,8 @@ export function mediaUrl(path) {
   const src = path.startsWith('/media/') ? path : '/media/' + path
   return new URL(src, new URL(root, location.origin)).href
 }
-export function uploadData(file, fields = {}) {
-  if (!file || file.size > 20 * 1024 ** 2) throw new Error('请选择 20 MB 以内的文件')
+export function uploadData(file, fields = {}, maxMB = 20) {
+  if (!file || file.size > maxMB * 1024 ** 2) throw new Error('请选择 ' + maxMB + ' MB 以内的文件')
   const data = new FormData()
   data.append('file', file)
   for (const [name, value] of Object.entries(fields)) {

@@ -31,7 +31,9 @@ async function submit() {
     localStorage.setItem('sp_refresh', result.refresh)
     localStorage.setItem('sp_name', remember.value ? username.value : '')
     const back = route.query.redirect
-    await router.replace(typeof back === 'string' && /^\/(?!\/)/.test(back) ? back : '/')
+    const home = result.user?.role === 'admin' ? '/manage' : '/'
+    const deepLink = typeof back === 'string' && back !== '/' && /^\/(?!\/)/.test(back)
+    await router.replace(deepLink && home !== '/manage' ? back : home)
   } catch (e) {
     error.value = e.message
   } finally {

@@ -35,9 +35,9 @@ const semester = ref('上学期')
 const firstMonday = ref('')
 const name = ref('')
 watch(
-  () => route.meta.public,
-  (isPublic) => {
-    if (isPublic === false && !app.ready) app.load()
+  () => route.meta.public === false && !route.meta.management,
+  (studentLayout) => {
+    if (studentLayout && !app.ready) app.load()
   },
   { immediate: true },
 )
@@ -55,8 +55,15 @@ watch(
     name.value = ''
   },
 )
-const interval = setInterval(app.tick, 1000)
-onUnmounted(() => clearInterval(interval))
+const interval = setInterval(() => { if (!route.meta.management) app.tick() }, 1000)
+function syncSession(event) {
+  if (!route.meta.public && (event.key === 'sp_refresh' || event.key === null)) location.reload()
+}
+window.addEventListener('storage', syncSession)
+onUnmounted(() => {
+  clearInterval(interval)
+  window.removeEventListener('storage', syncSession)
+})
 watch(
   () => app.left,
   (value) => {
@@ -83,9 +90,9 @@ function changeStage(event) {
 }
 </script>
 <template>
-  <RouterView v-if="route.meta.public" :key="route.path" />
+  <RouterView v-if="route.meta.public || route.meta.management" :key="route.path" />
   <template v-else-if="route.name">
-    <header class="top">
+    <header v-if="app.ready" class="top">
       <div class="wrap bar">
         <RouterLink to="/"><Brand /></RouterLink>
         <nav aria-label="主导航">
