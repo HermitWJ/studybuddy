@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import { focusLength } from '@/utils/focus'
 import { defineStore } from 'pinia'
 import { api, notify } from '@/api/request'
 
@@ -48,6 +49,7 @@ export const useAppStore = defineStore('app', () => {
       }
       const list = await api.get('/stages')
       user.value = profile.user
+      minutes.value = focusLength(localStorage.getItem('sp_minutes_' + user.value.id))
       setting.value = profile.setting
       stages.value = list
       await Promise.all([refresh(), restoreFocus()])
@@ -122,7 +124,7 @@ export const useAppStore = defineStore('app', () => {
       localStorage.removeItem('sp_focus_' + user.value.id)
     }
     const valid = cached?.id === active.id && cached.status === active.status
-    minutes.value = valid ? cached.minutes : 25
+    minutes.value = valid ? focusLength(cached.minutes) : 25
     const start = Date.parse(active.start_time.replace(' ', 'T') + '+08:00')
     session.value = {
       ...active,
