@@ -2,6 +2,14 @@
 
 Vue 3 (Vite) + Django REST Framework + MySQL 的基础工程，前后端各自独立启动，开箱可跑。
 
+## 二期数据库升级
+
+- [打开运行和恢复说明](docs/database/运行与恢复.md) · [模型、关系和字段](docs/database/数据模型核对.md) · [MySQL 结构快照](docs/database/表结构快照.sql) · [实测记录](docs/dev/db-integrity/db-integrity.测试记录.md)
+- 正式业务代码在 `backend/apps/`。建表走 Django migrations，`core_task` 仅用于兼容旧示例。
+- `backend/.env` 中 `STUDYPATH_DATABASE=mysql` 让双击入口连接本机 MySQL 并使用 5174。新克隆未配置时仍使用 5173 的独立 SQLite 预览。两者不会自动同步。
+- 做实测时，双击本目录的 `双击打开学程.cmd`，用管理员账号打开 [本机 MySQL 实验室](http://127.0.0.1:5174/manage?view=lab)。确认页面显示“已连接 MySQL”，再选“数据库概况 → 读取结构”。若看到 SQLite 预览库，请检查启动目录、`backend/.env` 和旧标签页。切换端口后需要重新登录。
+- 下文为原脚手架说明。二期接口优先查看 `backend/config/urls.py` 和各域 urls 文件。
+
 ## 目录结构
 
 ```
