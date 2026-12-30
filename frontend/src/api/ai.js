@@ -12,3 +12,6 @@ export const testAiConfig = () => api.post('/ai/config/test', {}, AI_QUIET)
 // 主观题评阅最长约 30s + 重试 1 次，单独放宽超时
 export const gradeEssay = (paperId, questionId) =>
   api.post('/ai/essay-grade', { paper_id: paperId, question_id: questionId }, { ...AI_QUIET, timeout: 65000 })
+
+export const createKnowledgeMap = data =>
+  api.post('/ai/knowledge-map', data, { ...AI_QUIET, timeout: 120000 })
