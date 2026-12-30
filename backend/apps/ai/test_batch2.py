@@ -132,7 +132,7 @@ class AiResourceQaTests(APITestCase):
 
         # 管理员上架同学段公共资源他人可用
         pub_r = Resource.objects.create(
-            owner_id=None, created_by=self.other.id, title="公共讲义", file_type="pdf",
+            owner_id=None, creator_id=self.other.id, title="公共讲义", file_type="pdf",
             file_path="resources/pub_qa.pdf", status=1, edu_level="college",
         )
         fake.chat_stream.return_value = iter([{"type": "delta", "text": "ok"}, {"type": "done"}])
@@ -147,7 +147,7 @@ class AiResourceQaTests(APITestCase):
 
     def test_老版题目答疑question_id向后兼容不受影响(self):
         q = Question.objects.create(
-            owner_id=self.user.id, created_by=self.user.id, status=1, edu_level="college",
+            owner_id=self.user.id, creator_id=self.user.id, status=1, edu_level="college",
             qtype="single", stem="二叉树中序遍历顺序？", options={"A": "左根右", "B": "根左右"},
             answer="A", difficulty="easy",
         )

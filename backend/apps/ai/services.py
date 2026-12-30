@@ -2,7 +2,6 @@
 import json
 import logging
 import re
-import time
 from typing import Iterator
 
 from django.conf import settings
@@ -14,13 +13,13 @@ from apps.common.exceptions import NotFoundError, ServiceError, ValidationError
 from apps.common.visibility import public_or_owner_q
 from apps.courses.models import Course, Resource
 from apps.exams.models import AnswerRecord, Paper, PaperQuestion, Question
-from apps.exams.services import visible_questions_q
+from apps.exams.services import paper_question, visible_questions_q
 from apps.stages import services as stage_services
 
 from . import prompts, quota
 from .client import get_client, list_providers
 from .crypto import decrypt_api_key, encrypt_api_key, mask_api_key, validate_key_format
-from .exceptions import AiNotConfiguredError, AiQuotaExceededError, AiTimeoutError, AiUpstreamError
+from .exceptions import AiNotConfiguredError, AiTimeoutError, AiUpstreamError
 from .models import AiCallLog, UserAiConfig
 
 log = logging.getLogger("studypath")
@@ -144,12 +143,12 @@ def delete_config(user_id: int) -> None:
 
 
 def log_failed_upstream(user_id: int, row, biz_type: str, request_id: str,
-                        stage_id: int | None, started_ms: int, exc: AiUpstreamError) -> None:
+                        stage_id: int | None, ticket: quota.Ticket, exc: AiUpstreamError) -> None:
     """统一记录上游调用失败：Key 失效时回写配置状态并落错误日志。"""
     if (exc.data or {}).get("reason") in ("KEY_INVALID", "KEY_UNREADABLE"):
         _mark_verify(user_id, "failed")
     _write_log(user_id=user_id, stage_id=stage_id, biz_type=biz_type, request_id=request_id,
-               started_ms=started_ms, status="error", provider=row.provider, model=row.model,
+               ticket=ticket, status="error", provider=row.provider, model=row.model,
                error_code=str(exc.code))
 
 
@@ -185,7 +184,7 @@ def test_config(user_id: int) -> dict:
     }
 
 
-def _prepare(user_id: int, biz_type: str, request_id: str) -> tuple[UserAiConfig, str, int | None, int]:
+def _prepare(user_id: int, biz_type: str, request_id: str) -> tuple[UserAiConfig, str, int | None, quota.Ticket]:
     """前置校验：开关 → 配置与 Key → 启用 → 额度 → 解密。失败在开流前抛 BusinessException。"""
     if not settings.AI_ENABLED:
         raise AiNotConfiguredError("AI 助学暂未开启")
@@ -196,34 +195,25 @@ def _prepare(user_id: int, biz_type: str, request_id: str) -> tuple[UserAiConfig
         raise AiNotConfiguredError("AI 助手已停用，请在 AI 设置中重新开启")
     stage = stage_services.get_current_stage(user_id, required=False)
     stage_id = stage.id if stage is not None else None
-    if quota.used_today(user_id) >= settings.AI_DAILY_QUOTA:
-        AiCallLog.objects.create(
-            user_id=user_id, stage_id=stage_id, biz_type=biz_type,
-            provider=row.provider, model=row.model,
-            status="limited", error_code=str(BizCode.AI_QUOTA_EXCEEDED), request_id=(request_id or "")[:64],
-        )
-        raise AiQuotaExceededError(f"今日 AI 调用已达上限（{settings.AI_DAILY_QUOTA} 次），明日自动重置")
     try:
         key = decrypt_api_key(row.api_key_cipher)
     except AiUpstreamError:
         _mark_verify(user_id, "failed")
         raise
-    return row, key, stage_id, int(time.perf_counter() * 1000)
+    return row, key, stage_id, quota.reserve(user_id, stage_id, row, biz_type, request_id)
 
 
 def _write_log(*, user_id: int, stage_id: int | None, biz_type: str, request_id: str,
-               started_ms: int, status: str, provider: str = DEFAULT_PROVIDER, model: str = "",
+               ticket: quota.Ticket, status: str, provider: str = DEFAULT_PROVIDER, model: str = "",
                error_code: str | None = None, usage: dict | None = None) -> None:
     """写一条 ai_call_log 摘要；日志失败不影响主流程。"""
     u = usage or {}
     try:
-        AiCallLog.objects.create(
-            user_id=user_id, stage_id=stage_id, biz_type=biz_type,
-            provider=provider, model=model or "",
+        AiCallLog.objects.filter(pk=ticket.log_id, user_id=user_id, status="pending").update(
             prompt_tokens=int(u.get("prompt_tokens") or 0),
             completion_tokens=int(u.get("completion_tokens") or 0),
-            latency_ms=max(int(time.perf_counter() * 1000) - started_ms, 0),
-            status=status, error_code=(error_code or None), request_id=(request_id or "")[:64],
+            latency_ms=ticket.latency,
+            status=status, error_code=error_code or None,
         )
     except Exception:
         log.exception("ai_call_log_write_failed biz=%s rid=%s", biz_type, request_id)
@@ -235,7 +225,7 @@ def sse(event: str, data: dict) -> str:
 
 
 def _stream_sse(*, user_id: int, stage_id: int | None, biz_type: str, request_id: str,
-                started_ms: int, key: str, provider: str, model: str,
+                ticket: quota.Ticket, key: str, provider: str, model: str,
                 messages: list[dict], max_tokens: int) -> Iterator[str]:
     """把 client.chat_stream 事件翻译为 SSE 帧；finally 中恰好写一条日志。"""
     usage: dict = {}
@@ -257,7 +247,7 @@ def _stream_sse(*, user_id: int, stage_id: int | None, biz_type: str, request_id
                         "prompt_tokens": int(usage.get("prompt_tokens") or 0),
                         "completion_tokens": int(usage.get("completion_tokens") or 0),
                     },
-                    "latency_ms": max(int(time.perf_counter() * 1000) - started_ms, 0),
+                    "latency_ms": ticket.latency,
                 })
                 break
             elif etype == "error":
@@ -273,7 +263,8 @@ def _stream_sse(*, user_id: int, stage_id: int | None, biz_type: str, request_id
                 })
                 break
     except GeneratorExit:
-        result.update(status="error", code="CLIENT_ABORT", reason="CLIENT_ABORT")
+        if result["status"] != "success":
+            result.update(status="error", code="CLIENT_ABORT", reason="CLIENT_ABORT")
         raise
     except Exception:
         result.update(status="error", code=str(BizCode.INTERNAL_ERROR), reason="INTERNAL")
@@ -283,31 +274,31 @@ def _stream_sse(*, user_id: int, stage_id: int | None, biz_type: str, request_id
             "reason": "INTERNAL", "request_id": request_id,
         })
     finally:
+        _write_log(
+            user_id=user_id, stage_id=stage_id, biz_type=biz_type, request_id=request_id,
+            ticket=ticket, status=result["status"], provider=provider, model=model,
+            error_code=result["code"] or None, usage=usage,
+        )
         if result["reason"] in ("KEY_INVALID", "KEY_UNREADABLE"):
             _mark_verify(user_id, "failed")
         elif result["status"] == "success":
             _mark_verify(user_id, "ok")
-        _write_log(
-            user_id=user_id, stage_id=stage_id, biz_type=biz_type, request_id=request_id,
-            started_ms=started_ms, status=result["status"], provider=provider, model=model,
-            error_code=result["code"] or None, usage=usage,
-        )
 
 
 def prepare_explain(request, params: dict) -> Iterator[str]:
     """M2-08：校验资源可见性后返回 SSE 生成器（业务异常在开流前抛出）。"""
     user = request.user
     rid = getattr(request, "request_id", "-")
-    row, key, stage_id, started_ms = _prepare(user.id, BIZ_EXPLAIN, rid)
     resource = Resource.objects.filter(
         public_or_owner_q(user.id, user.edu_level), pk=params["resource_id"]
     ).first()
     if resource is None:
         raise NotFoundError("课件不存在或不可见")
     messages = prompts.build_explain(params["mode"], params["source_text"])
+    row, key, stage_id, ticket = _prepare(user.id, BIZ_EXPLAIN, rid)
     return _stream_sse(
         user_id=user.id, stage_id=stage_id, biz_type=BIZ_EXPLAIN, request_id=rid,
-        started_ms=started_ms, key=key, provider=row.provider, model=row.model,
+        ticket=ticket, key=key, provider=row.provider, model=row.model,
         messages=messages, max_tokens=settings.AI_MAX_OUTPUT_TOKENS,
     )
 
@@ -316,7 +307,6 @@ def prepare_qa(request, params: dict) -> Iterator[str]:
     """M4-15：题目/课件多轮答疑；材料由服务端查库拼装，messages 只接受 user/assistant。"""
     user = request.user
     rid = getattr(request, "request_id", "-")
-    row, key, stage_id, started_ms = _prepare(user.id, BIZ_QA, rid)
     if params.get("resource_id"):
         from apps.courses.courseware import get_page_text
 
@@ -332,28 +322,25 @@ def prepare_qa(request, params: dict) -> Iterator[str]:
             course_name=course_name, resource_title=resource.title,
             context_text=context_text, history=params["messages"],
         )
-        return _stream_sse(
-            user_id=user.id, stage_id=stage_id, biz_type=BIZ_QA, request_id=rid,
-            started_ms=started_ms, key=key, provider=row.provider, model=row.model,
-            messages=messages, max_tokens=settings.AI_MAX_OUTPUT_TOKENS,
+    else:
+        question = Question.objects.filter(
+            visible_questions_q(user.id, user.edu_level), pk=params["question_id"]
+        ).first()
+        if question is None:
+            raise NotFoundError("题目不存在或不可见")
+        last_answer = (
+            AnswerRecord.objects.filter(user_id=user.id, question_id=question.id)
+            .order_by("-answered_at").values_list("user_answer", flat=True).first()
+        ) or ""
+        options = json.dumps(question.options, ensure_ascii=False) if question.options else ""
+        messages = prompts.build_qa(
+            stem=question.stem, options=options, answer=question.answer,
+            analysis=question.analysis or "", user_answer=str(last_answer), history=params["messages"],
         )
-    question = Question.objects.filter(
-        visible_questions_q(user.id, user.edu_level), pk=params["question_id"]
-    ).first()
-    if question is None:
-        raise NotFoundError("题目不存在或不可见")
-    last_answer = (
-        AnswerRecord.objects.filter(user_id=user.id, question_id=question.id)
-        .order_by("-answered_at").values_list("user_answer", flat=True).first()
-    ) or ""
-    options = json.dumps(question.options, ensure_ascii=False) if question.options else ""
-    messages = prompts.build_qa(
-        stem=question.stem, options=options, answer=question.answer,
-        analysis=question.analysis or "", user_answer=str(last_answer), history=params["messages"],
-    )
+    row, key, stage_id, ticket = _prepare(user.id, BIZ_QA, rid)
     return _stream_sse(
         user_id=user.id, stage_id=stage_id, biz_type=BIZ_QA, request_id=rid,
-        started_ms=started_ms, key=key, provider=row.provider, model=row.model,
+        ticket=ticket, key=key, provider=row.provider, model=row.model,
         messages=messages, max_tokens=settings.AI_MAX_OUTPUT_TOKENS,
     )
 
@@ -388,8 +375,8 @@ def _load_grade_context(user_id: int, paper_id: int, question_id: int):
     ar = AnswerRecord.objects.filter(paper_id=paper.id, question_id=question_id, user_id=user_id).first()
     if pq is None or ar is None:
         raise NotFoundError("作答记录不存在")
-    question = Question.objects.filter(pk=question_id, qtype="essay").first()
-    if question is None:
+    question = paper_question(pq)
+    if question.qtype != "essay":
         raise ValidationError("该题不支持主观题评阅")
     user_answer = (ar.user_answer or "").strip()
     if not user_answer:
@@ -401,39 +388,40 @@ def grade_essay(request, paper_id: int, question_id: int) -> dict:
     """M4-14：事务外独立调用；失败不改 answer_record；成功只写 ai_score / ai_feedback。"""
     user = request.user
     rid = getattr(request, "request_id", "-")
-    row, key, stage_id, started_ms = _prepare(user.id, BIZ_ESSAY_GRADE, rid)
     paper, pq, question, ar, user_answer = _load_grade_context(user.id, paper_id, question_id)
     max_score = int(pq.score)
     messages = prompts.build_essay_grade(
         stem=question.stem, ref_answer=question.answer, analysis=question.analysis or "",
         user_answer=user_answer, max_score=max_score,
     )
-    try:
-        content, usage = get_client(row.provider, row.model).chat(
-            key, messages, max_tokens=settings.AI_ESSAY_MAX_TOKENS, temperature=0.2
+    row, key, stage_id, ticket = _prepare(user.id, BIZ_ESSAY_GRADE, rid)
+    with quota.settle(ticket):
+        try:
+            content, usage = get_client(row.provider, row.model).chat(
+                key, messages, max_tokens=settings.AI_ESSAY_MAX_TOKENS, temperature=0.2
+            )
+        except AiTimeoutError as exc:
+            _write_log(user_id=user.id, stage_id=stage_id, biz_type=BIZ_ESSAY_GRADE, request_id=rid,
+                       ticket=ticket, status="timeout", provider=row.provider, model=row.model,
+                       error_code=str(exc.code))
+            raise
+        except AiUpstreamError as exc:
+            log_failed_upstream(user.id, row, BIZ_ESSAY_GRADE, rid, stage_id, ticket, exc)
+            raise
+        parsed = _parse_grade_output(content, max_score)
+        if parsed is None:
+            _write_log(user_id=user.id, stage_id=stage_id, biz_type=BIZ_ESSAY_GRADE, request_id=rid,
+                       ticket=ticket, status="error", provider=row.provider, model=row.model,
+                       error_code=str(BizCode.AI_UPSTREAM_ERROR))
+            raise AiUpstreamError("AI 评阅结果异常，请重试或先自评", data={"reason": "BAD_OUTPUT"})
+        AnswerRecord.objects.filter(pk=ar.pk, user_id=user.id).update(
+            ai_score=parsed["score"], ai_feedback=parsed["feedback"]
         )
-    except AiTimeoutError as exc:
+        _mark_verify(user.id, "ok")
         _write_log(user_id=user.id, stage_id=stage_id, biz_type=BIZ_ESSAY_GRADE, request_id=rid,
-                   started_ms=started_ms, status="timeout", provider=row.provider, model=row.model,
-                   error_code=str(exc.code))
-        raise
-    except AiUpstreamError as exc:
-        log_failed_upstream(user.id, row, BIZ_ESSAY_GRADE, rid, stage_id, started_ms, exc)
-        raise
-    parsed = _parse_grade_output(content, max_score)
-    if parsed is None:
-        _write_log(user_id=user.id, stage_id=stage_id, biz_type=BIZ_ESSAY_GRADE, request_id=rid,
-                   started_ms=started_ms, status="error", provider=row.provider, model=row.model,
-                   error_code=str(BizCode.AI_UPSTREAM_ERROR))
-        raise AiUpstreamError("AI 评阅结果异常，请重试或先自评", data={"reason": "BAD_OUTPUT"})
-    AnswerRecord.objects.filter(pk=ar.pk, user_id=user.id).update(
-        ai_score=parsed["score"], ai_feedback=parsed["feedback"]
-    )
-    _mark_verify(user.id, "ok")
-    _write_log(user_id=user.id, stage_id=stage_id, biz_type=BIZ_ESSAY_GRADE, request_id=rid,
-               started_ms=started_ms, status="success", provider=row.provider, model=row.model, usage=usage)
-    return {
-        "paper_id": paper.id, "question_id": question.id,
-        "ai_score": parsed["score"], "ai_feedback": parsed["feedback"],
-        "max_score": max_score, "suggestion_only": True, "request_id": rid,
-    }
+                   ticket=ticket, status="success", provider=row.provider, model=row.model, usage=usage)
+        return {
+            "paper_id": paper.id, "question_id": question.id,
+            "ai_score": parsed["score"], "ai_feedback": parsed["feedback"],
+            "max_score": max_score, "suggestion_only": True, "request_id": rid,
+        }

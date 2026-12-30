@@ -17,6 +17,7 @@ from apps.stages.models import Stage
 from .client import get_client
 from .exceptions import AiTimeoutError, AiUpstreamError
 from .prompts import build_generate_questions
+from .quota import Ticket, settle
 from .services import _mark_verify, _prepare, _write_log, log_failed_upstream
 
 log = logging.getLogger("studypath")
@@ -102,10 +103,10 @@ def _build_quiz_context(user, params: dict) -> tuple[str, str, int | None]:
     return context_text, course_label, target_course_id
 
 
-def _log_call(user_id: int, stage_id: int, request_id: str, started_ms: int, row,
+def _log_call(user_id: int, stage_id: int, request_id: str, ticket: Ticket, row,
               status: str, error_code: str = "", usage: dict | None = None) -> None:
     _write_log(user_id=user_id, stage_id=stage_id, biz_type=BIZ_GEN_QUIZ, request_id=request_id,
-               started_ms=started_ms, status=status, provider=row.provider, model=row.model,
+               ticket=ticket, status=status, provider=row.provider, model=row.model,
                error_code=error_code, usage=usage)
 
 
@@ -137,29 +138,30 @@ def generate_questions(user, params: dict, request_id: str) -> dict:
         if not prompt_only:
             raise ValidationError("所选课程与课件中没有可用于出题的文字内容，请补充提示词或换选课件")
         context_text = f"（未提供课件材料，请依据用户命题要求命题）\n命题范围要求：{prompt_only}"
-    row, key, stage_id, started_ms = _prepare(user.id, BIZ_GEN_QUIZ, request_id)
     messages = build_generate_questions(
         context_text=context_text, course_name=course_label, prompt=params.get("prompt") or "",
         qtypes=params["qtypes"], count=params["count"], difficulty=params["difficulty"],
     )
-    try:
-        content, usage = get_client(row.provider, row.model).chat(
-            key, messages, max_tokens=settings.AI_GEN_MAX_OUTPUT_TOKENS, temperature=0.5
-        )
-        raw_items = _extract_json_array(content)
-    except AiTimeoutError as exc:
-        _log_call(user.id, stage_id, request_id, started_ms, row, "timeout", error_code=str(exc.code))
-        raise
-    except AiUpstreamError as exc:
-        log_failed_upstream(user.id, row, BIZ_GEN_QUIZ, request_id, stage_id, started_ms, exc)
-        raise
+    row, key, stage_id, ticket = _prepare(user.id, BIZ_GEN_QUIZ, request_id)
+    with settle(ticket):
+        try:
+            content, usage = get_client(row.provider, row.model).chat(
+                key, messages, max_tokens=settings.AI_GEN_MAX_OUTPUT_TOKENS, temperature=0.5
+            )
+            raw_items = _extract_json_array(content)
+        except AiTimeoutError as exc:
+            _log_call(user.id, stage_id, request_id, ticket, row, "timeout", error_code=str(exc.code))
+            raise
+        except AiUpstreamError as exc:
+            log_failed_upstream(user.id, row, BIZ_GEN_QUIZ, request_id, stage_id, ticket, exc)
+            raise
 
-    drafts, dropped = _filter_drafts(raw_items, params, target_course_id)
-    if not drafts:
-        _log_call(user.id, stage_id, request_id, started_ms, row,
-                  "error", error_code=str(BizCode.AI_UPSTREAM_ERROR))
-        raise AiUpstreamError("AI 本次生成的题目格式不合格，请调整提示词重试", data={"reason": "BAD_OUTPUT"})
+        drafts, dropped = _filter_drafts(raw_items, params, target_course_id)
+        if not drafts:
+            _log_call(user.id, stage_id, request_id, ticket, row,
+                      "error", error_code=str(BizCode.AI_UPSTREAM_ERROR))
+            raise AiUpstreamError("AI 本次生成的题目格式不合格，请调整提示词重试", data={"reason": "BAD_OUTPUT"})
 
-    _mark_verify(user.id, "ok")
-    _log_call(user.id, stage_id, request_id, started_ms, row, "success", usage=usage)
-    return {"drafts": drafts, "dropped_count": dropped, "context_chars": len(context_text)}
+        _mark_verify(user.id, "ok")
+        _log_call(user.id, stage_id, request_id, ticket, row, "success", usage=usage)
+        return {"drafts": drafts, "dropped_count": dropped, "context_chars": len(context_text)}
